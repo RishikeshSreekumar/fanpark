@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt = "IPL NRR Scenario Card";
+export const alt = "fanpark IPL 2025 Scenario Card";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -29,7 +29,7 @@ export default async function OGImage({ params }: Props) {
         }}
       >
         <div style={{ fontSize: 32, marginBottom: 16, opacity: 0.8 }}>
-          🏏 IPL NRR Tracker
+          🏏 fanpark · IPL 2025
         </div>
         <div style={{ fontSize: 64, fontWeight: "bold", marginBottom: 24, textAlign: "center" }}>
           {team} Scenario

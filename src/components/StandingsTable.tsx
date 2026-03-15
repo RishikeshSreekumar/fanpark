@@ -23,20 +23,19 @@ const statusConfig: Record<string, { label: string; bg: string; text: string }> 
 function NRRBar({ nrr }: { nrr: number }) {
   const clamped = Math.max(-NRR_MAX_ABS, Math.min(NRR_MAX_ABS, nrr));
   const isPositive = nrr >= 0;
-  const barWidth = (Math.abs(clamped) / NRR_MAX_ABS) * 50; // max 50% of half
+  const barWidth = (Math.abs(clamped) / NRR_MAX_ABS) * 50;
 
   return (
     <div className="flex flex-col items-center gap-0.5">
       <span
-        className={`font-display font-bold text-sm tabular-nums ${
+        className={`font-display font-bold text-xs sm:text-sm tabular-nums ${
           isPositive ? "text-green-600" : "text-red-500"
         }`}
       >
         {isPositive ? "+" : ""}
         {Number(nrr).toFixed(3)}
       </span>
-      {/* Mini bar: center = 0, extends left (red) or right (green) */}
-      <div className="w-14 h-1.5 bg-slate-100 rounded-full relative overflow-hidden">
+      <div className="w-10 sm:w-14 h-1.5 bg-slate-100 rounded-full relative overflow-hidden">
         <div className="absolute inset-y-0 w-px bg-slate-300" style={{ left: "50%" }} />
         {isPositive ? (
           <div
@@ -96,20 +95,20 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
     <div className="overflow-x-auto">
       <table className="min-w-full text-sm">
         <thead>
-          <tr className="bg-slate-50 text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-100">
-            <th className="px-3 py-3 text-center w-10 font-semibold">#</th>
-            <th className="px-3 py-3 text-left font-semibold">Team</th>
-            <th className="px-3 py-3 text-center font-semibold">M</th>
-            <th className="px-3 py-3 text-center font-semibold">W</th>
-            <th className="px-3 py-3 text-center font-semibold">L</th>
-            <th className="px-3 py-3 text-center font-semibold hidden sm:table-cell">NR</th>
-            <th className="px-4 py-3 text-center font-bold text-slate-600 text-sm">Pts</th>
-            <th className="px-3 py-3 text-center font-semibold">
+          <tr className="bg-slate-50 text-slate-400 text-[10px] sm:text-[11px] uppercase tracking-wider border-b border-slate-100">
+            <th className="px-2 sm:px-3 py-2.5 text-center w-8 sm:w-10 font-semibold">#</th>
+            <th className="px-2 sm:px-3 py-2.5 text-left font-semibold">Team</th>
+            <th className="px-2 sm:px-3 py-2.5 text-center font-semibold">M</th>
+            <th className="px-2 sm:px-3 py-2.5 text-center font-semibold">W</th>
+            <th className="px-2 sm:px-3 py-2.5 text-center font-semibold">L</th>
+            <th className="px-2 sm:px-3 py-2.5 text-center font-semibold hidden sm:table-cell">NR</th>
+            <th className="px-2 sm:px-4 py-2.5 text-center font-bold text-slate-600">Pts</th>
+            <th className="px-2 sm:px-3 py-2.5 text-center font-semibold">
               NRR
               <NRRTooltip />
             </th>
             {hasStatusData && (
-              <th className="px-3 py-3 text-left font-semibold hidden sm:table-cell">Status</th>
+              <th className="px-2 sm:px-3 py-2.5 text-left font-semibold hidden sm:table-cell">Status</th>
             )}
           </tr>
         </thead>
@@ -136,9 +135,9 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
                   } ${!inPlayoffs ? "opacity-90" : ""}`}
                 >
                   {/* Rank */}
-                  <td className="px-3 py-3 text-center">
+                  <td className="px-2 sm:px-3 py-2.5 text-center">
                     <span
-                      className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold"
+                      className="inline-flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6 rounded-full text-[10px] sm:text-xs font-bold"
                       style={
                         inPlayoffs
                           ? { backgroundColor: teamColor, color: teamTextColor }
@@ -150,17 +149,17 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
                   </td>
 
                   {/* Team */}
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-2.5">
+                  <td className="px-2 sm:px-3 py-2.5">
+                    <div className="flex items-center gap-2">
                       <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 shadow-sm"
+                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-black shrink-0 shadow-sm"
                         style={{ backgroundColor: teamColor, color: teamTextColor }}
                       >
                         {s.team?.short_name?.slice(0, 2) ?? s.team_id.slice(0, 2)}
                       </div>
                       <div>
                         <span
-                          className={`text-sm leading-tight ${
+                          className={`text-xs sm:text-sm leading-tight ${
                             inPlayoffs
                               ? "font-bold text-slate-900"
                               : "font-medium text-slate-600"
@@ -175,23 +174,23 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
                     </div>
                   </td>
 
-                  <td className="px-3 py-3 text-center text-slate-500 text-sm tabular-nums">
+                  <td className="px-2 sm:px-3 py-2.5 text-center text-slate-500 text-xs sm:text-sm tabular-nums">
                     {s.matches_played}
                   </td>
-                  <td className="px-3 py-3 text-center font-semibold text-green-700 text-sm tabular-nums">
+                  <td className="px-2 sm:px-3 py-2.5 text-center font-semibold text-green-700 text-xs sm:text-sm tabular-nums">
                     {s.wins}
                   </td>
-                  <td className="px-3 py-3 text-center text-red-400 text-sm tabular-nums">
+                  <td className="px-2 sm:px-3 py-2.5 text-center text-red-400 text-xs sm:text-sm tabular-nums">
                     {s.losses}
                   </td>
-                  <td className="px-3 py-3 text-center text-slate-400 text-sm hidden sm:table-cell tabular-nums">
+                  <td className="px-2 sm:px-3 py-2.5 text-center text-slate-400 text-xs sm:text-sm hidden sm:table-cell tabular-nums">
                     {s.no_results}
                   </td>
 
                   {/* PTS — hero column */}
-                  <td className="px-4 py-3 text-center">
+                  <td className="px-2 sm:px-4 py-2.5 text-center">
                     <span
-                      className={`font-display font-black text-xl tabular-nums ${
+                      className={`font-display font-black text-lg sm:text-xl tabular-nums ${
                         isHighlighted ? "text-blue-700" : inPlayoffs ? "text-slate-900" : "text-slate-500"
                       }`}
                     >
@@ -200,13 +199,13 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
                   </td>
 
                   {/* NRR with mini bar */}
-                  <td className="px-3 py-3 text-center">
+                  <td className="px-2 sm:px-3 py-2.5 text-center">
                     <NRRBar nrr={Number(s.nrr)} />
                   </td>
 
                   {/* Status (conditional) */}
                   {hasStatusData && (
-                    <td className="px-3 py-3 hidden sm:table-cell">
+                    <td className="px-2 sm:px-3 py-2.5 hidden sm:table-cell">
                       {status ? (
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${status.bg} ${status.text}`}
@@ -224,10 +223,10 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
                 {isPlayoffBoundary && (
                   <tr key={`cutoff-${s.team_id}`}>
                     <td colSpan={hasStatusData ? 9 : 8} className="p-0">
-                      <div className="relative flex items-center px-3 py-1 bg-gradient-to-r from-orange-50 via-orange-50/60 to-transparent">
-                        <div className="absolute left-0 right-0 top-1/2 h-[2px] bg-gradient-to-r from-orange-400 via-orange-300 to-transparent" />
-                        <span className="relative z-10 bg-orange-500 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm ml-2">
-                          ↑ Top 4 cutoff
+                      <div className="relative flex items-center px-3 py-0.5 bg-gradient-to-r from-orange-50 via-orange-50/60 to-transparent">
+                        <div className="absolute left-0 right-0 top-1/2 h-px bg-gradient-to-r from-orange-400 via-orange-300 to-transparent" />
+                        <span className="relative z-10 bg-orange-500 text-white text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-sm ml-2">
+                          Top 4 cutoff
                         </span>
                       </div>
                     </td>

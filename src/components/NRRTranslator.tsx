@@ -1,5 +1,7 @@
 "use client";
 import { StandingWithTeam } from "@/types";
+import { useState } from "react";
+import { ShareModal } from "./ShareModal";
 
 interface Props {
   myTeam: StandingWithTeam;
@@ -33,65 +35,52 @@ interface NRRGaugeProps {
 function NRRGauge({ myNRR, cutoffNRR, isInPlayoffs }: NRRGaugeProps) {
   const myPct = toGaugePct(myNRR);
   const cutoffPct = toGaugePct(cutoffNRR);
-  const zeroPct = toGaugePct(0); // should be 50%
+  const zeroPct = toGaugePct(0);
 
   return (
-    <div className="px-5 pb-4">
-      <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">NRR Gauge</span>
-        <span className="text-[11px] text-slate-400">Range: {NRR_GAUGE_MIN} to +{NRR_GAUGE_MAX}</span>
+    <div className="px-4 pb-4">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">NRR Gauge</span>
+        <span className="text-[10px] text-slate-400">{NRR_GAUGE_MIN} → +{NRR_GAUGE_MAX}</span>
       </div>
 
-      {/* Gauge bar */}
-      <div className="relative h-5 rounded-full overflow-hidden bg-slate-100">
-        {/* Red zone (left half) */}
+      <div className="relative h-4 rounded-full overflow-hidden bg-slate-100">
+        <div className="absolute inset-y-0 left-0 bg-red-100" style={{ width: `${zeroPct}%` }} />
+        <div className="absolute inset-y-0 right-0 bg-green-100" style={{ width: `${100 - zeroPct}%` }} />
+        <div className="absolute inset-y-0 w-[2px] bg-orange-400 z-10" style={{ left: `${cutoffPct}%` }} />
         <div
-          className="absolute inset-y-0 left-0 bg-red-100"
-          style={{ width: `${zeroPct}%` }}
-        />
-        {/* Green zone (right half) */}
-        <div
-          className="absolute inset-y-0 right-0 bg-green-100"
-          style={{ width: `${100 - zeroPct}%` }}
-        />
-
-        {/* Cutoff NRR vertical marker */}
-        <div
-          className="absolute inset-y-0 w-[2px] bg-orange-400 z-10"
-          style={{ left: `${cutoffPct}%` }}
-        />
-
-        {/* My NRR dot */}
-        <div
-          className="absolute top-1/2 w-4 h-4 rounded-full border-2 border-white shadow-md z-20 transition-all"
+          className="absolute top-1/2 w-3.5 h-3.5 rounded-full border-2 border-white shadow-md z-20 transition-all"
           style={{
             left: `${myPct}%`,
             transform: "translate(-50%, -50%)",
             backgroundColor: isInPlayoffs ? "#16a34a" : "#ef4444",
           }}
         />
-
-        {/* Zero marker */}
-        <div
-          className="absolute inset-y-0 w-px bg-slate-300 z-10"
-          style={{ left: `${zeroPct}%` }}
-        />
+        <div className="absolute inset-y-0 w-px bg-slate-300 z-10" style={{ left: `${zeroPct}%` }} />
       </div>
 
-      {/* Labels */}
-      <div className="flex justify-between text-[10px] text-slate-400 mt-1.5">
-        <span className="text-red-400 font-medium">Below 0 ←</span>
+      <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1.5">
+        <span className="text-red-400 font-medium">← negative</span>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: isInPlayoffs ? "#16a34a" : "#ef4444" }} />
-            <span>My NRR ({myNRR >= 0 ? "+" : ""}{Number(myNRR).toFixed(3)})</span>
+            <span
+              className="w-2 h-2 rounded-full inline-block"
+              style={{ backgroundColor: isInPlayoffs ? "#16a34a" : "#ef4444" }}
+            />
+            <span>
+              My NRR ({myNRR >= 0 ? "+" : ""}
+              {Number(myNRR).toFixed(3)})
+            </span>
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-[2px] bg-orange-400 inline-block" />
-            <span className="text-orange-500 font-medium">Cutoff ({cutoffNRR >= 0 ? "+" : ""}{Number(cutoffNRR).toFixed(3)})</span>
+            <span className="w-2.5 h-px bg-orange-400 inline-block" />
+            <span className="text-orange-500">
+              Cutoff ({cutoffNRR >= 0 ? "+" : ""}
+              {Number(cutoffNRR).toFixed(3)})
+            </span>
           </span>
         </div>
-        <span className="text-green-500 font-medium">→ Above 0</span>
+        <span className="text-green-500 font-medium">positive →</span>
       </div>
     </div>
   );
@@ -105,8 +94,8 @@ interface PositionTrackProps {
 
 function PositionTrack({ rank, teamColor, textColor }: PositionTrackProps) {
   return (
-    <div className="px-5 pb-4">
-      <div className="flex items-center gap-1.5">
+    <div className="px-4 pb-3">
+      <div className="flex items-center gap-1">
         {Array.from({ length: TOTAL_TEAMS }, (_, i) => {
           const pos = i + 1;
           const isMe = pos === rank;
@@ -116,22 +105,23 @@ function PositionTrack({ rank, teamColor, textColor }: PositionTrackProps) {
           return (
             <div key={i} className="flex-1 relative flex flex-col items-center">
               <div
-                className={`h-2 w-full rounded-full transition-all ${isMe ? "scale-y-150" : ""}`}
+                className={`h-1.5 w-full rounded-full transition-all`}
                 style={{
                   backgroundColor: isMe
                     ? "#fff"
                     : isPlayoffZone
-                    ? "rgba(255,255,255,0.35)"
+                    ? "rgba(255,255,255,0.3)"
                     : isPassed
                     ? "rgba(255,255,255,0.12)"
-                    : "rgba(255,255,255,0.1)",
-                  boxShadow: isMe ? "0 0 6px rgba(255,255,255,0.8)" : "none",
+                    : "rgba(255,255,255,0.08)",
+                  transform: isMe ? "scaleY(1.5)" : "scaleY(1)",
+                  boxShadow: isMe ? "0 0 6px rgba(255,255,255,0.7)" : "none",
                 }}
               />
               {isMe && (
                 <div
                   className="text-[9px] font-black mt-1 leading-none"
-                  style={{ color: textColor, opacity: 0.9 }}
+                  style={{ color: textColor, opacity: 0.85 }}
                 >
                   #{rank}
                 </div>
@@ -141,10 +131,10 @@ function PositionTrack({ rank, teamColor, textColor }: PositionTrackProps) {
         })}
       </div>
       <div className="flex justify-between mt-1">
-        <span className="text-[10px]" style={{ color: textColor, opacity: 0.5 }}>
-          #1 (best)
+        <span className="text-[9px]" style={{ color: textColor, opacity: 0.45 }}>
+          #1
         </span>
-        <span className="text-[10px]" style={{ color: textColor, opacity: 0.5 }}>
+        <span className="text-[9px]" style={{ color: textColor, opacity: 0.45 }}>
           #10
         </span>
       </div>
@@ -153,13 +143,13 @@ function PositionTrack({ rank, teamColor, textColor }: PositionTrackProps) {
 }
 
 export function NRRTranslator({ myTeam, allStandings }: Props) {
+  const [showShare, setShowShare] = useState(false);
   const rank = myTeam.rank ?? 99;
   const teamColor = myTeam.team?.color_hex ?? "#3b82f6";
   const teamName = myTeam.team?.name ?? myTeam.team_id;
   const shortName = myTeam.team?.short_name ?? myTeam.team_id;
   const textColor = getTextColor(teamColor);
 
-  // Compute NRR gap vs cutoff
   const sorted = [...allStandings].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   const fourthPlace = sorted[PLAYOFF_SPOTS - 1];
   const fifthPlace = sorted[PLAYOFF_SPOTS];
@@ -172,8 +162,8 @@ export function NRRTranslator({ myTeam, allStandings }: Props) {
   const statusConfig = {
     qualified: {
       icon: "🏆",
-      title: `${teamName} are in the playoffs!`,
-      sub: "Secured top 4 — keep the momentum going",
+      title: `${shortName} are in the playoffs!`,
+      sub: "Secured top 4 — keep the momentum",
       borderColor: "border-green-200",
       bgColor: "bg-green-50",
       textColor: "text-green-800",
@@ -181,7 +171,7 @@ export function NRRTranslator({ myTeam, allStandings }: Props) {
     },
     eliminated: {
       icon: "💔",
-      title: `${teamName} have been eliminated`,
+      title: `${shortName} have been eliminated`,
       sub: "No longer in playoff contention for IPL 2025",
       borderColor: "border-red-200",
       bgColor: "bg-red-50",
@@ -200,7 +190,7 @@ export function NRRTranslator({ myTeam, allStandings }: Props) {
     contention_out: {
       icon: "⚡",
       title: "Outside top 4",
-      sub: "Win by big margins to close the NRR gap — bat full 20 overs",
+      sub: "Win by big margins — bat full 20 overs to close the gap",
       borderColor: "border-amber-200",
       bgColor: "bg-amber-50",
       textColor: "text-amber-900",
@@ -223,130 +213,162 @@ export function NRRTranslator({ myTeam, allStandings }: Props) {
     myTeam.qualification_status !== "eliminated";
 
   return (
-    <div
-      className={`rounded-2xl overflow-hidden shadow-sm border ${state.borderColor}`}
-    >
-      {/* ── Team header (team color bg) ── */}
-      <div style={{ backgroundColor: teamColor }}>
-        <div className="px-5 pt-4 pb-3 flex items-start justify-between gap-3">
-          {/* Left: badge + name */}
-          <div className="flex items-center gap-3">
-            <div
-              className="w-11 h-11 rounded-xl flex items-center justify-center text-sm font-black shadow-inner shrink-0"
-              style={{ backgroundColor: "rgba(255,255,255,0.2)", color: textColor }}
-            >
-              {shortName.slice(0, 2)}
+    <>
+      <div className={`rounded-2xl overflow-hidden shadow-sm border ${state.borderColor}`}>
+        {/* ── Team header ── */}
+        <div style={{ backgroundColor: teamColor }}>
+          <div className="px-4 pt-4 pb-2 flex items-start justify-between gap-2">
+            {/* Left: badge + name */}
+            <div className="flex items-center gap-3">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black shadow-inner shrink-0"
+                style={{ backgroundColor: "rgba(255,255,255,0.18)", color: textColor }}
+              >
+                {shortName.slice(0, 2)}
+              </div>
+              <div>
+                <div
+                  className="font-display font-bold text-base leading-tight"
+                  style={{ color: textColor }}
+                >
+                  {shortName}
+                </div>
+                <div
+                  className="text-[11px] leading-tight mt-0.5 max-w-[160px] truncate"
+                  style={{ color: textColor, opacity: 0.65 }}
+                >
+                  {teamName}
+                </div>
+              </div>
             </div>
-            <div>
-              <div className="font-display font-bold text-lg leading-tight" style={{ color: textColor }}>
-                {shortName}
+
+            {/* Right: rank + points + share */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              {/* Points */}
+              <div className="text-right">
+                <div
+                  className="font-display font-black text-3xl leading-none tabular-nums"
+                  style={{ color: textColor }}
+                >
+                  {myTeam.points}
+                </div>
+                <div
+                  className="text-[10px] font-medium uppercase tracking-wide"
+                  style={{ color: textColor, opacity: 0.55 }}
+                >
+                  pts · {myTeam.matches_played}M
+                </div>
               </div>
-              <div className="text-xs font-medium leading-tight mt-0.5" style={{ color: textColor, opacity: 0.7 }}>
-                {teamName}
+
+              {/* Rank badge */}
+              <div
+                className="w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center shadow"
+                style={{
+                  borderColor: "rgba(255,255,255,0.3)",
+                  backgroundColor: "rgba(255,255,255,0.15)",
+                }}
+              >
+                <span
+                  className="text-[9px] font-bold leading-none uppercase tracking-wider"
+                  style={{ color: textColor, opacity: 0.65 }}
+                >
+                  rank
+                </span>
+                <span
+                  className="font-display font-black text-xl leading-none mt-0.5"
+                  style={{ color: textColor }}
+                >
+                  #{rank}
+                </span>
               </div>
+
+              {/* Share button */}
+              <button
+                onClick={() => setShowShare(true)}
+                className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
+                style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
+                aria-label="Share"
+              >
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ color: textColor }}
+                >
+                  <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" />
+                </svg>
+              </button>
             </div>
           </div>
 
-          {/* Right: rank badge + points */}
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Rank badge */}
-            <div
-              className="w-14 h-14 rounded-full border-2 flex flex-col items-center justify-center shadow-md"
-              style={{
-                borderColor: "rgba(255,255,255,0.3)",
-                backgroundColor: "rgba(255,255,255,0.15)",
-              }}
-            >
-              <span
-                className="text-[10px] font-bold leading-none uppercase tracking-wider"
-                style={{ color: textColor, opacity: 0.7 }}
-              >
-                rank
-              </span>
-              <span
-                className="font-display font-black text-2xl leading-none mt-0.5"
-                style={{ color: textColor }}
-              >
-                #{rank}
-              </span>
-            </div>
-
-            {/* Points */}
-            <div className="text-right">
-              <div
-                className="font-display font-black text-4xl leading-none"
-                style={{ color: textColor }}
-              >
-                {myTeam.points}
-              </div>
-              <div
-                className="text-[11px] font-medium uppercase tracking-wide"
-                style={{ color: textColor, opacity: 0.6 }}
-              >
-                pts · {myTeam.matches_played}M
-              </div>
-            </div>
-          </div>
+          {/* Position track */}
+          <PositionTrack rank={rank} teamColor={teamColor} textColor={textColor} />
         </div>
 
-        {/* Position track */}
-        <PositionTrack rank={rank} teamColor={teamColor} textColor={textColor} />
-      </div>
-
-      {/* ── Status callout (left-border style) ── */}
-      <div className={`px-5 py-4 ${state.bgColor} border-t ${state.borderColor}`}>
-        <div className={`flex items-start gap-3 border-l-4 pl-3 ${state.borderColor}`}>
-          <span className="text-xl shrink-0 mt-0.5">{state.icon}</span>
-          <div className="flex-1 min-w-0">
-            <p className={`font-bold text-sm ${state.textColor}`}>{state.title}</p>
-            <p className={`text-xs mt-0.5 ${state.subColor}`}>{state.sub}</p>
-          </div>
-          {showGauge && (
-            <div
-              className={`rounded-xl px-3 py-2 text-center shrink-0 border ${
-                isInPlayoffs
-                  ? "bg-white border-green-200"
-                  : "bg-white border-red-200"
-              }`}
-            >
+        {/* ── Status callout ── */}
+        <div className={`px-4 py-3.5 ${state.bgColor} border-t ${state.borderColor}`}>
+          <div className={`flex items-start gap-3 border-l-[3px] pl-3 ${state.borderColor}`}>
+            <span className="text-lg shrink-0 mt-0.5">{state.icon}</span>
+            <div className="flex-1 min-w-0">
+              <p className={`font-bold text-sm ${state.textColor}`}>{state.title}</p>
+              <p className={`text-xs mt-0.5 leading-relaxed ${state.subColor}`}>{state.sub}</p>
+            </div>
+            {showGauge && (
               <div
-                className={`font-display font-black text-2xl leading-none ${
-                  isInPlayoffs ? "text-green-600" : "text-red-500"
+                className={`rounded-xl px-2.5 py-1.5 text-center shrink-0 border ${
+                  isInPlayoffs ? "bg-white border-green-200" : "bg-white border-red-200"
                 }`}
               >
-                {isInPlayoffs ? "+" : "−"}
-                {nrrDiff.toFixed(3)}
+                <div
+                  className={`font-display font-black text-xl leading-none tabular-nums ${
+                    isInPlayoffs ? "text-green-600" : "text-red-500"
+                  }`}
+                >
+                  {isInPlayoffs ? "+" : "−"}
+                  {nrrDiff.toFixed(3)}
+                </div>
+                <div className="text-[9px] text-slate-500 mt-0.5 whitespace-nowrap">
+                  {isInPlayoffs ? "NRR cushion" : "NRR to close"}
+                </div>
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
-                {isInPlayoffs ? "NRR cushion" : "NRR to close"}
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+
+        {/* ── NRR gauge ── */}
+        {showGauge && (
+          <div className="bg-white border-t border-slate-100">
+            <NRRGauge myNRR={myTeam.nrr} cutoffNRR={cutoffNRR} isInPlayoffs={isInPlayoffs} />
+          </div>
+        )}
+
+        {/* ── Actionable tip ── */}
+        {showGauge && (
+          <div className="bg-amber-50 border-t border-amber-100 px-4 py-3 flex items-start gap-2">
+            <span className="text-amber-500 text-sm shrink-0">💡</span>
+            <p className="text-xs text-amber-900 font-medium leading-relaxed">
+              {isInPlayoffs
+                ? "Win by wide margins and defend your NRR buffer. Restrict opponents to low scores."
+                : "Win big — bat all 20 overs even in chase wins. Use the What-If engine to find the exact margin needed."}
+            </p>
+          </div>
+        )}
       </div>
 
-      {/* ── NRR gauge (contention only) ── */}
-      {showGauge && (
-        <div className="bg-white border-t border-slate-100">
-          <NRRGauge
-            myNRR={myTeam.nrr}
-            cutoffNRR={cutoffNRR}
-            isInPlayoffs={isInPlayoffs}
-          />
-        </div>
+      {showShare && (
+        <ShareModal
+          myTeam={myTeam}
+          rank={rank}
+          isInPlayoffs={isInPlayoffs}
+          nrrDiff={nrrDiff}
+          stateKey={stateKey}
+          onClose={() => setShowShare(false)}
+        />
       )}
-
-      {/* ── Actionable tip ── */}
-      {showGauge && (
-        <div className="bg-amber-50 border-t border-amber-100 px-5 py-3 flex items-start gap-2">
-          <span className="text-amber-500 text-base shrink-0">💡</span>
-          <p className="text-xs text-amber-900 font-medium leading-relaxed">
-            {isInPlayoffs
-              ? "Win by wide margins and defend your NRR buffer. Restrict opponents to low scores and don't give away extras."
-              : "Win big — bat all 20 overs even in chase wins. Use the What-If engine to find the exact margin needed."}
-          </p>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

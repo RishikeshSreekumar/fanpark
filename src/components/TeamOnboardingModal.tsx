@@ -25,8 +25,8 @@ export function TeamOnboardingModal({ onConfirm }: Props) {
               🏏
             </div>
             <div>
-              <h2 className="text-white font-bold text-lg leading-tight">Welcome to IPL NRR</h2>
-              <p className="text-blue-300 text-xs">2025 Season Tracker</p>
+              <h2 className="text-white font-bold text-lg leading-tight font-display">Welcome to fanpark</h2>
+              <p className="text-blue-300 text-xs">IPL 2025 · NRR Tracker</p>
             </div>
           </div>
           <p className="text-blue-200 text-sm mt-3">

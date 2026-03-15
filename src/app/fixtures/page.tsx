@@ -37,8 +37,8 @@ export default function FixturesPage() {
     <div className="space-y-5">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">IPL 2025 Fixtures</h1>
-        <p className="text-slate-500 text-sm mt-0.5">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">IPL 2025 Fixtures</h1>
+        <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
           {counts.all > 0 ? `${counts.all} league matches` : "All league matches"}
         </p>
       </div>

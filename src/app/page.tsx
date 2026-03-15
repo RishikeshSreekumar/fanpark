@@ -63,12 +63,12 @@ export default function HomePage() {
 
       <div className="space-y-5">
         {/* Dashboard header */}
-        <div className="flex items-start justify-between">
+        <div className="flex items-center justify-between">
           <div>
             {selectedTeam && myTeamData ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div
-                  className="w-11 h-11 rounded-xl flex items-center justify-center text-sm font-bold shadow-md"
+                  className="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold shadow"
                   style={{
                     backgroundColor: myTeamData.color_hex,
                     color:
@@ -81,25 +81,25 @@ export default function HomePage() {
                   {myTeamData.short_name.slice(0, 2)}
                 </div>
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900 leading-tight">
+                  <h1 className="text-lg font-bold text-slate-900 leading-tight">
                     {myTeamData.name}
                   </h1>
-                  <p className="text-slate-400 text-xs mt-0.5">IPL 2025 · My Team Dashboard</p>
+                  <p className="text-slate-400 text-[11px] mt-0.5">IPL 2025 · My Team</p>
                 </div>
               </div>
             ) : (
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">My Team</h1>
-                <p className="text-slate-500 text-sm mt-0.5">IPL 2025 · NRR Tracker</p>
+                <h1 className="text-xl font-bold text-slate-900">My Team</h1>
+                <p className="text-slate-400 text-xs mt-0.5">IPL 2025</p>
               </div>
             )}
           </div>
           {selectedTeam && (
             <button
               onClick={handleChangeTeam}
-              className="text-xs text-slate-500 hover:text-slate-700 border border-slate-200 bg-white rounded-lg px-3 py-1.5 hover:bg-slate-50 transition-colors mt-1"
+              className="text-xs text-slate-500 hover:text-slate-700 border border-slate-200 bg-white rounded-lg px-3 py-1.5 hover:bg-slate-50 transition-colors"
             >
-              Change team
+              Change
             </button>
           )}
         </div>
