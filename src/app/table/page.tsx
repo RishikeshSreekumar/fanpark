@@ -12,10 +12,10 @@ export default function TablePage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">IPL 2025 Standings</h1>
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">IPL 2026 Standings</h1>
         <p className="text-slate-500 text-xs sm:text-sm mt-0.5">
           {matchesPlayed > 0
-            ? `${matchesPlayed} of 74 league matches played`
+            ? `${matchesPlayed} of 70 league matches played`
             : "League standings"}
         </p>
       </div>

@@ -34,7 +34,7 @@ export default async function SharePage({ params }: Props) {
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="bg-white rounded-2xl shadow-lg p-8 max-w-lg w-full text-center space-y-4">
         <h1 className="text-2xl font-bold text-gray-900">
-          fanpark · IPL 2025 Scenario
+          fanpark · IPL 2026 Scenario
         </h1>
         <p className="text-gray-600">
           Match: <strong>{fixture}</strong>

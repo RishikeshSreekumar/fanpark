@@ -2,10 +2,12 @@
 import { StandingWithTeam } from "@/types";
 import { useState } from "react";
 import { ShareModal } from "./ShareModal";
+import { IPL_TEAMS } from "@/components/TeamSelector";
 
 interface Props {
   myTeam: StandingWithTeam;
   allStandings: StandingWithTeam[];
+  onChangeTeam?: () => void;
 }
 
 const PLAYOFF_SPOTS = 4;
@@ -142,13 +144,14 @@ function PositionTrack({ rank, teamColor, textColor }: PositionTrackProps) {
   );
 }
 
-export function NRRTranslator({ myTeam, allStandings }: Props) {
+export function NRRTranslator({ myTeam, allStandings, onChangeTeam }: Props) {
   const [showShare, setShowShare] = useState(false);
   const rank = myTeam.rank ?? 99;
   const teamColor = myTeam.team?.color_hex ?? "#3b82f6";
   const teamName = myTeam.team?.name ?? myTeam.team_id;
   const shortName = myTeam.team?.short_name ?? myTeam.team_id;
   const textColor = getTextColor(teamColor);
+  const logoUrl = IPL_TEAMS.find(t => t.team_id === myTeam.team_id)?.logo_url;
 
   const sorted = [...allStandings].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99));
   const fourthPlace = sorted[PLAYOFF_SPOTS - 1];
@@ -172,7 +175,7 @@ export function NRRTranslator({ myTeam, allStandings }: Props) {
     eliminated: {
       icon: "💔",
       title: `${shortName} have been eliminated`,
-      sub: "No longer in playoff contention for IPL 2025",
+      sub: "No longer in playoff contention for IPL 2026",
       borderColor: "border-red-200",
       bgColor: "bg-red-50",
       textColor: "text-red-800",
@@ -218,91 +221,71 @@ export function NRRTranslator({ myTeam, allStandings }: Props) {
         {/* ── Team header ── */}
         <div style={{ backgroundColor: teamColor }}>
           <div className="px-4 pt-4 pb-2 flex items-start justify-between gap-2">
-            {/* Left: badge + name */}
+            {/* Left: logo + name */}
             <div className="flex items-center gap-3">
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-black shadow-inner shrink-0"
-                style={{ backgroundColor: "rgba(255,255,255,0.18)", color: textColor }}
+                className="w-12 h-12 rounded-2xl flex items-center justify-center text-xs font-black shadow-inner shrink-0 overflow-hidden"
+                style={{ backgroundColor: "rgba(255,255,255,0.18)" }}
               >
-                {shortName.slice(0, 2)}
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoUrl} alt={shortName} className="w-full h-full object-contain p-1"
+                    onError={(e) => { const img = e.currentTarget as HTMLImageElement; img.style.display="none"; (img.nextElementSibling as HTMLElement|null)?.removeAttribute("hidden"); }} />
+                ) : null}
+                <span hidden={!!logoUrl} style={{ color: textColor }}>{shortName.slice(0, 2)}</span>
               </div>
               <div>
-                <div
-                  className="font-display font-bold text-base leading-tight"
-                  style={{ color: textColor }}
-                >
+                <div className="font-display font-black text-xl leading-tight" style={{ color: textColor }}>
                   {shortName}
                 </div>
-                <div
-                  className="text-[11px] leading-tight mt-0.5 max-w-[160px] truncate"
-                  style={{ color: textColor, opacity: 0.65 }}
-                >
+                <div className="text-[11px] leading-tight mt-0.5 max-w-[140px] truncate" style={{ color: textColor, opacity: 0.65 }}>
                   {teamName}
                 </div>
               </div>
             </div>
 
-            {/* Right: rank + points + share */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              {/* Points */}
-              <div className="text-right">
-                <div
-                  className="font-display font-black text-3xl leading-none tabular-nums"
-                  style={{ color: textColor }}
-                >
-                  {myTeam.points}
-                </div>
-                <div
-                  className="text-[10px] font-medium uppercase tracking-wide"
-                  style={{ color: textColor, opacity: 0.55 }}
-                >
-                  pts · {myTeam.matches_played}M
-                </div>
+            {/* Right: rank + pts + optional change button */}
+            <div className="flex flex-col items-end gap-2 shrink-0">
+            {onChangeTeam && (
+              <button
+                onClick={onChangeTeam}
+                className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg transition-colors"
+                style={{ backgroundColor: "rgba(255,255,255,0.15)", color: textColor }}
+              >
+                Change
+              </button>
+            )}
+            <div className="flex items-center gap-3">
+              <div className="text-center">
+                <div className="font-display font-black text-3xl leading-none tabular-nums" style={{ color: textColor }}>{myTeam.points}</div>
+                <div className="text-[9px] font-semibold uppercase tracking-wide mt-0.5" style={{ color: textColor, opacity: 0.55 }}>pts</div>
               </div>
-
-              {/* Rank badge */}
+              <div className="w-px h-10 rounded-full" style={{ backgroundColor: "rgba(255,255,255,0.25)" }} />
               <div
                 className="w-12 h-12 rounded-full border-2 flex flex-col items-center justify-center shadow"
-                style={{
-                  borderColor: "rgba(255,255,255,0.3)",
-                  backgroundColor: "rgba(255,255,255,0.15)",
-                }}
+                style={{ borderColor: "rgba(255,255,255,0.3)", backgroundColor: "rgba(255,255,255,0.15)" }}
               >
-                <span
-                  className="text-[9px] font-bold leading-none uppercase tracking-wider"
-                  style={{ color: textColor, opacity: 0.65 }}
-                >
-                  rank
-                </span>
-                <span
-                  className="font-display font-black text-xl leading-none mt-0.5"
-                  style={{ color: textColor }}
-                >
-                  #{rank}
-                </span>
+                <span className="text-[9px] font-bold leading-none uppercase tracking-wider" style={{ color: textColor, opacity: 0.65 }}>rank</span>
+                <span className="font-display font-black text-xl leading-none mt-0.5" style={{ color: textColor }}>#{rank}</span>
               </div>
-
-              {/* Share button */}
-              <button
-                onClick={() => setShowShare(true)}
-                className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
-                style={{ backgroundColor: "rgba(255,255,255,0.15)" }}
-                aria-label="Share"
-              >
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{ color: textColor }}
-                >
-                  <path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" />
-                </svg>
-              </button>
             </div>
+            </div>
+          </div>
+
+          {/* W / L / NR stats strip */}
+          <div className="px-4 pb-3 flex items-center gap-3">
+            {[
+              { label: "Played", value: myTeam.matches_played },
+              { label: "Won", value: myTeam.wins },
+              { label: "Lost", value: myTeam.losses },
+              { label: "NR", value: myTeam.no_results },
+              { label: "NRR", value: `${myTeam.nrr >= 0 ? "+" : ""}${Number(myTeam.nrr).toFixed(3)}` },
+            ].map(({ label, value }) => (
+              <div key={label} className="flex-1 text-center rounded-lg py-1.5" style={{ backgroundColor: "rgba(0,0,0,0.15)" }}>
+                <div className="font-black text-base leading-none tabular-nums" style={{ color: textColor }}>{value}</div>
+                <div className="text-[9px] font-semibold uppercase tracking-wide mt-0.5" style={{ color: textColor, opacity: 0.55 }}>{label}</div>
+              </div>
+            ))}
           </div>
 
           {/* Position track */}
@@ -339,24 +322,25 @@ export function NRRTranslator({ myTeam, allStandings }: Props) {
           </div>
         </div>
 
-        {/* ── NRR gauge ── */}
-        {showGauge && (
-          <div className="bg-white border-t border-slate-100">
-            <NRRGauge myNRR={myTeam.nrr} cutoffNRR={cutoffNRR} isInPlayoffs={isInPlayoffs} />
-          </div>
-        )}
-
-        {/* ── Actionable tip ── */}
-        {showGauge && (
-          <div className="bg-amber-50 border-t border-amber-100 px-4 py-3 flex items-start gap-2">
-            <span className="text-amber-500 text-sm shrink-0">💡</span>
-            <p className="text-xs text-amber-900 font-medium leading-relaxed">
-              {isInPlayoffs
-                ? "Win by wide margins and defend your NRR buffer. Restrict opponents to low scores."
-                : "Win big — bat all 20 overs even in chase wins. Use the What-If engine to find the exact margin needed."}
-            </p>
-          </div>
-        )}
+        {/* ── Share CTA ── */}
+        <div className="px-4 py-3 bg-white border-t border-slate-100">
+          <button
+            onClick={() => setShowShare(true)}
+            className="w-full flex items-center justify-center gap-2.5 py-3 rounded-xl font-bold text-sm transition-all active:scale-[0.98]"
+            style={{
+              background: `linear-gradient(135deg, ${teamColor} 0%, ${teamColor}cc 100%)`,
+              color: textColor,
+              boxShadow: `0 4px 16px ${teamColor}50`,
+            }}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+            Share {shortName}&apos;s IPL 2026 Status
+          </button>
+        </div>
       </div>
 
       {showShare && (

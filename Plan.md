@@ -1,6 +1,6 @@
 # NRR & Scenario Tracker — MVP Build Plan
 
-> **Version:** 1.0 | **Status:** Ready for Engineering | **Last Updated:** March 2025  
+> **Version:** 1.0 | **Status:** Ready for Engineering | **Last Updated:** March 2026  
 > **Audience:** Frontend, Backend, DevOps engineers, AI coding agents  
 > **Infra cost target:** Domain registration only (~$10–12/year)
 
@@ -488,7 +488,7 @@ Tasks:
 - [ ] Write 30+ unit tests covering all match states
 - [ ] Domain expert review of at least 3 manually computed scenarios
 - [ ] Create all Supabase tables with migrations (see Section 5)
-- [ ] Write seed data for all 10 IPL 2025 teams and fixtures
+- [ ] Write seed data for all 10 IPL 2026 teams and fixtures
 - [ ] Configure GitHub Actions CI to run NRR tests
 
 ### Sprint 2 — Data Layer + Admin UI
@@ -604,7 +604,7 @@ The MVP architecture is designed so Phase 2 **replaces data sources, not the app
 |---|---|---|
 | IPL team logo licensing — can official logos be used in the app and on OG share cards? If not, custom illustrated icons must be ready at launch. | Product + Legal | Before Sprint 3 UI build begins |
 | Admin team onboarding — who are the 2–3 admins and how quickly can they learn the post-match update workflow? Affects QA scope. | Product | Before Sprint 6 launch |
-| Supabase off-season plan — upgrade to Supabase Pro ($25/month) after IPL 2025 season, or manually keep alive? | Product + Finance | End of IPL 2025 season |
+| Supabase off-season plan — upgrade to Supabase Pro ($25/month) after IPL 2026 season, or manually keep alive? | Product + Finance | End of IPL 2026 season |
 | Phase 2 data source — CricAPI vs Cricbuzz API vs proprietary scraping pipeline? Cost and ToS evaluation needed before Phase 2 scoping. | Engineering Lead | Phase 2 kickoff |
 | DLS recalculation priority — implement DLS-aware NRR before or alongside the live data feed in Phase 2? | Product + Engineering | Phase 2 scoping |
 

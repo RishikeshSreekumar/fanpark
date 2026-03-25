@@ -2,16 +2,16 @@
 import { Team } from "@/types";
 
 const IPL_TEAMS: Team[] = [
-  { team_id: "CSK", name: "Chennai Super Kings", short_name: "CSK", color_hex: "#FCBE07" },
-  { team_id: "MI", name: "Mumbai Indians", short_name: "MI", color_hex: "#005DA0" },
-  { team_id: "RCB", name: "Royal Challengers Bengaluru", short_name: "RCB", color_hex: "#E52520" },
-  { team_id: "KKR", name: "Kolkata Knight Riders", short_name: "KKR", color_hex: "#3A225D" },
-  { team_id: "SRH", name: "Sunrisers Hyderabad", short_name: "SRH", color_hex: "#FF8221" },
-  { team_id: "DC", name: "Delhi Capitals", short_name: "DC", color_hex: "#282968" },
-  { team_id: "RR", name: "Rajasthan Royals", short_name: "RR", color_hex: "#224D9C" },
-  { team_id: "PBKS", name: "Punjab Kings", short_name: "PBKS", color_hex: "#AA4545" },
-  { team_id: "GT", name: "Gujarat Titans", short_name: "GT", color_hex: "#1B2133" },
-  { team_id: "LSG", name: "Lucknow Super Giants", short_name: "LSG", color_hex: "#A9E8FD" },
+  { team_id: "CSK", name: "Chennai Super Kings", short_name: "CSK", color_hex: "#FCBE07", logo_url: "https://scores.iplt20.com/ipl/teamlogos/CSK.png" },
+  { team_id: "MI", name: "Mumbai Indians", short_name: "MI", color_hex: "#005DA0", logo_url: "https://scores.iplt20.com/ipl/teamlogos/MI.png" },
+  { team_id: "RCB", name: "Royal Challengers Bengaluru", short_name: "RCB", color_hex: "#E52520", logo_url: "https://scores.iplt20.com/ipl/teamlogos/RCB.png" },
+  { team_id: "KKR", name: "Kolkata Knight Riders", short_name: "KKR", color_hex: "#3A225D", logo_url: "https://scores.iplt20.com/ipl/teamlogos/KKR.png" },
+  { team_id: "SRH", name: "Sunrisers Hyderabad", short_name: "SRH", color_hex: "#FF8221", logo_url: "https://scores.iplt20.com/ipl/teamlogos/SRH.png" },
+  { team_id: "DC", name: "Delhi Capitals", short_name: "DC", color_hex: "#282968", logo_url: "https://scores.iplt20.com/ipl/teamlogos/DC.png" },
+  { team_id: "RR", name: "Rajasthan Royals", short_name: "RR", color_hex: "#224D9C", logo_url: "https://scores.iplt20.com/ipl/teamlogos/RR.png" },
+  { team_id: "PBKS", name: "Punjab Kings", short_name: "PBKS", color_hex: "#AA4545", logo_url: "https://scores.iplt20.com/ipl/teamlogos/PBKS.png" },
+  { team_id: "GT", name: "Gujarat Titans", short_name: "GT", color_hex: "#1B2133", logo_url: "https://scores.iplt20.com/ipl/teamlogos/GT.png" },
+  { team_id: "LSG", name: "Lucknow Super Giants", short_name: "LSG", color_hex: "#A9E8FD", logo_url: "https://scores.iplt20.com/ipl/teamlogos/LSG.png" },
 ];
 
 interface Props {
@@ -42,15 +42,29 @@ export function TeamSelector({ value, onChange }: Props) {
               </span>
             )}
             <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm mb-1.5 shadow-md transition-transform group-hover:scale-110 ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm mb-1.5 shadow-md transition-transform group-hover:scale-110 overflow-hidden ${
                 isSelected ? "scale-110" : ""
               }`}
               style={{
                 backgroundColor: isSelected ? "rgba(255,255,255,0.25)" : team.color_hex,
-                color: isSelected ? textColor : textColor,
+                color: textColor,
               }}
             >
-              <span style={{ color: isSelected ? textColor : textColor }}>
+              {team.logo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={team.logo_url}
+                  alt={team.short_name}
+                  className="w-full h-full object-contain p-0.5"
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    img.style.display = "none";
+                    const sib = img.nextElementSibling as HTMLElement | null;
+                    if (sib) sib.removeAttribute("hidden");
+                  }}
+                />
+              ) : null}
+              <span hidden={!!team.logo_url} style={{ color: textColor }}>
                 {team.short_name.slice(0, 2)}
               </span>
             </div>

@@ -4,14 +4,15 @@ import { IPL_TEAMS } from "./TeamSelector";
 
 interface Props {
   onConfirm: (teamId: string) => void;
+  initialTeam?: string | null;
 }
 
 function getTextColor(colorHex: string) {
   return colorHex === "#A9E8FD" || colorHex === "#FCBE07" ? "#1e293b" : "#ffffff";
 }
 
-export function TeamOnboardingModal({ onConfirm }: Props) {
-  const [selected, setSelected] = useState<string | null>(null);
+export function TeamOnboardingModal({ onConfirm, initialTeam }: Props) {
+  const [selected, setSelected] = useState<string | null>(initialTeam ?? null);
 
   const selectedTeamData = IPL_TEAMS.find((t) => t.team_id === selected);
 
@@ -26,7 +27,7 @@ export function TeamOnboardingModal({ onConfirm }: Props) {
             </div>
             <div>
               <h2 className="text-white font-bold text-lg leading-tight font-display">Welcome to fanpark</h2>
-              <p className="text-blue-300 text-xs">IPL 2025 · NRR Tracker</p>
+              <p className="text-blue-300 text-xs">IPL 2026 · NRR Tracker</p>
             </div>
           </div>
           <p className="text-blue-200 text-sm mt-3">
@@ -57,13 +58,25 @@ export function TeamOnboardingModal({ onConfirm }: Props) {
                   aria-label={team.name}
                 >
                   <div
-                    className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold shadow-sm mb-1"
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold shadow-sm mb-1 overflow-hidden"
                     style={{
                       backgroundColor: isSelected ? "rgba(255,255,255,0.25)" : team.color_hex,
                       color: textColor,
                     }}
                   >
-                    {team.short_name.slice(0, 2)}
+                    {team.logo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={team.logo_url}
+                        alt={team.team_id}
+                        className="w-8 h-8 object-contain"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                          (e.currentTarget.nextElementSibling as HTMLElement | null)?.removeAttribute("hidden");
+                        }}
+                      />
+                    ) : null}
+                    <span hidden={!!team.logo_url}>{team.short_name.slice(0, 2)}</span>
                   </div>
                   <span
                     className="text-[11px] font-bold leading-none"

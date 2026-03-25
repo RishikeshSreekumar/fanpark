@@ -8,12 +8,23 @@ interface Props {
   grouped?: boolean;
 }
 
-function getTeam(teamId: string) {
+export function getTeam(teamId: string) {
   return IPL_TEAMS.find((t) => t.team_id === teamId);
 }
 
 function getTextColor(colorHex: string) {
   return colorHex === "#A9E8FD" || colorHex === "#FCBE07" ? "#1e293b" : "#ffffff";
+}
+
+/** Returns true for day match, false for night, null if time unknown */
+function isDayMatch(matchDate: string): boolean | null {
+  const d = new Date(matchDate);
+  if (isNaN(d.getTime())) return null;
+  // Check if meaningful time is encoded (not midnight UTC)
+  const hasTime = matchDate.includes("T") && d.getUTCHours() !== 0;
+  if (!hasTime) return null;
+  // IPL day matches ~15:30 IST = ~10:00 UTC; night matches ~19:30 IST = ~14:00 UTC
+  return d.getUTCHours() < 12;
 }
 
 const statusConfig: Record<
@@ -60,24 +71,68 @@ function getCountdown(dateStr: string): string | null {
   return `in ${diffDays} days`;
 }
 
+export function TeamLogoCircle({
+  teamId,
+  size = "md",
+}: {
+  teamId: string;
+  size?: "sm" | "md" | "lg";
+}) {
+  const team = getTeam(teamId);
+  const dims = size === "lg" ? "w-10 h-10" : size === "md" ? "w-8 h-8" : "w-7 h-7";
+  const fontSize = size === "lg" ? "text-xs" : "text-[11px]";
+  const fallbackText = teamId.slice(0, 2);
+  const textColor = team ? getTextColor(team.color_hex) : "#fff";
+
+  return (
+    <div
+      className={`${dims} rounded-full flex items-center justify-center ${fontSize} font-black shadow-sm shrink-0 overflow-hidden ring-2 ring-white`}
+      style={{ backgroundColor: team?.color_hex ?? "#94a3b8" }}
+    >
+      {team?.logo_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={team.logo_url}
+          alt={teamId}
+          className="w-full h-full object-contain p-0.5"
+          onError={(e) => {
+            const img = e.currentTarget as HTMLImageElement;
+            img.style.display = "none";
+            const sibling = img.nextElementSibling as HTMLElement | null;
+            if (sibling) sibling.removeAttribute("hidden");
+          }}
+        />
+      ) : null}
+      <span
+        hidden={!!team?.logo_url}
+        style={{ color: textColor }}
+      >
+        {fallbackText}
+      </span>
+    </div>
+  );
+}
+
 function FixtureCard({
   fixture,
   highlightTeamId,
+  id,
 }: {
   fixture: Fixture;
   highlightTeamId?: string;
+  id?: string;
 }) {
-  const teamA = getTeam(fixture.team_a_id);
-  const teamB = getTeam(fixture.team_b_id);
   const status = statusConfig[fixture.status];
   const countdown = fixture.status === "scheduled" ? getCountdown(fixture.match_date) : null;
   const isHighlighted =
     highlightTeamId &&
     (fixture.team_a_id === highlightTeamId ||
       fixture.team_b_id === highlightTeamId);
+  const dayNight = isDayMatch(fixture.match_date);
 
   return (
     <div
+      id={id}
       className={`flex items-stretch transition-colors ${
         isHighlighted ? "bg-blue-50/50" : "hover:bg-slate-50/80"
       }`}
@@ -89,7 +144,7 @@ function FixtureCard({
       />
 
       <div className="flex items-center gap-3 px-4 py-3.5 flex-1 min-w-0">
-        {/* Date */}
+        {/* Date + day/night */}
         <div className="w-12 shrink-0 text-center">
           <div className="text-sm font-bold text-slate-700 leading-none">
             {new Date(fixture.match_date).toLocaleDateString("en-IN", { day: "numeric" })}
@@ -100,49 +155,68 @@ function FixtureCard({
           <div className="text-[10px] text-slate-400 mt-0.5">
             {new Date(fixture.match_date).toLocaleDateString("en-IN", { weekday: "short" })}
           </div>
+          {dayNight !== null && (
+            <div className="text-sm mt-1" title={dayNight ? "Day match" : "Night match"}>
+              {dayNight ? "☀️" : "🌙"}
+            </div>
+          )}
         </div>
 
         {/* Divider */}
-        <div className="w-px h-10 bg-slate-150 shrink-0 bg-slate-200" />
+        <div className="w-px h-10 bg-slate-200 shrink-0" />
 
         {/* Teams */}
         <div className="flex-1 flex items-center gap-2 min-w-0">
-          {/* Team A */}
           <TeamPill
             teamId={fixture.team_a_id}
-            team={teamA}
             highlighted={highlightTeamId === fixture.team_a_id}
           />
-
           <span className="text-slate-300 text-xs font-bold shrink-0 px-0.5">vs</span>
-
-          {/* Team B */}
           <TeamPill
             teamId={fixture.team_b_id}
-            team={teamB}
             highlighted={highlightTeamId === fixture.team_b_id}
           />
         </div>
 
-        {/* Right meta: status + countdown/venue */}
+        {/* Right meta */}
         <div className="shrink-0 text-right">
-          <span
-            className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${status.bg} ${status.text}`}
-          >
-            {status.label}
-          </span>
-
-          {countdown && (
-            <div className="text-[11px] font-semibold text-blue-600 mt-0.5">{countdown}</div>
-          )}
-
-          {!countdown && fixture.venue && (
-            <div
-              className="text-[10px] text-slate-400 mt-0.5 max-w-[90px] truncate"
-              title={fixture.venue}
-            >
-              {fixture.venue}
+          {fixture.status === "completed" && fixture.result ? (
+            <div>
+              <div className="flex items-center justify-end gap-1 mb-0.5">
+                <TeamLogoCircle teamId={fixture.result.winning_team_id} size="sm" />
+                <span className="text-xs font-bold text-slate-700">
+                  {fixture.result.winning_team_id}
+                </span>
+              </div>
+              <div className="text-[10px] text-green-600 font-semibold">
+                {fixture.result.win_type === "runs"
+                  ? `by ${fixture.result.win_margin} runs`
+                  : fixture.result.win_type === "wickets"
+                  ? `by ${fixture.result.win_margin} wkts`
+                  : "Tie / Super Over"}
+              </div>
             </div>
+          ) : (
+            <>
+              <span
+                className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${status.bg} ${status.text}`}
+              >
+                {status.label}
+              </span>
+
+              {countdown && (
+                <div className="text-[11px] font-semibold text-blue-600 mt-0.5">{countdown}</div>
+              )}
+
+              {!countdown && fixture.venue && (
+                <div
+                  className="text-[10px] text-slate-400 mt-0.5 max-w-[90px] truncate"
+                  title={fixture.venue}
+                >
+                  {fixture.venue}
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -152,24 +226,14 @@ function FixtureCard({
 
 function TeamPill({
   teamId,
-  team,
   highlighted,
 }: {
   teamId: string;
-  team: ReturnType<typeof getTeam>;
   highlighted: boolean;
 }) {
   return (
     <div className="flex items-center gap-1.5 min-w-0">
-      <div
-        className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-black shadow-sm shrink-0 ring-2 ring-white"
-        style={{
-          backgroundColor: team?.color_hex ?? "#94a3b8",
-          color: team ? getTextColor(team.color_hex) : "#fff",
-        }}
-      >
-        {teamId.slice(0, 2)}
-      </div>
+      <TeamLogoCircle teamId={teamId} size="md" />
       <span
         className={`text-sm font-bold truncate ${
           highlighted ? "text-blue-700" : "text-slate-800"
@@ -210,6 +274,9 @@ export function FixturesList({ fixtures, highlightTeamId, grouped = false }: Pro
   }
   const sortedDates = Object.keys(groups).sort();
 
+  // Find the first upcoming fixture for scroll targeting
+  const firstUpcomingId = fixtures.find((f) => f.status === "scheduled")?.fixture_id;
+
   return (
     <div>
       {sortedDates.map((dateKey) => {
@@ -242,9 +309,6 @@ export function FixturesList({ fixtures, highlightTeamId, grouped = false }: Pro
               <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 {label}
               </span>
-              <span className="text-[11px] text-slate-400">
-                · {groups[dateKey].length} match{groups[dateKey].length !== 1 ? "es" : ""}
-              </span>
             </div>
             <div className="divide-y divide-slate-100">
               {groups[dateKey].map((f) => (
@@ -252,6 +316,7 @@ export function FixturesList({ fixtures, highlightTeamId, grouped = false }: Pro
                   key={f.fixture_id}
                   fixture={f}
                   highlightTeamId={highlightTeamId}
+                  id={f.fixture_id === firstUpcomingId ? "next-match" : undefined}
                 />
               ))}
             </div>

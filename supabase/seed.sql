@@ -1,4 +1,4 @@
--- Seed IPL 2025 Teams
+-- Seed IPL 2026 Teams
 INSERT INTO teams (team_id, name, short_name, color_hex) VALUES
   ('CSK', 'Chennai Super Kings', 'CSK', '#FCBE07'),
   ('MI', 'Mumbai Indians', 'MI', '#005DA0'),
@@ -28,16 +28,16 @@ VALUES
   ('LSG', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, null)
 ON CONFLICT (team_id) DO NOTHING;
 
--- Seed sample fixtures for IPL 2025 (first 10 matches)
+-- Seed sample fixtures for IPL 2026 (first 10 matches)
 INSERT INTO fixtures (fixture_id, team_a_id, team_b_id, match_date, venue, status) VALUES
-  ('IPL2025-M01', 'CSK', 'RCB', '2025-03-22 19:30:00+05:30', 'Chepauk, Chennai', 'scheduled'),
-  ('IPL2025-M02', 'MI', 'KKR', '2025-03-23 15:30:00+05:30', 'Wankhede, Mumbai', 'scheduled'),
-  ('IPL2025-M03', 'SRH', 'RR', '2025-03-23 19:30:00+05:30', 'Rajiv Gandhi, Hyderabad', 'scheduled'),
-  ('IPL2025-M04', 'DC', 'LSG', '2025-03-24 19:30:00+05:30', 'Arun Jaitley, Delhi', 'scheduled'),
-  ('IPL2025-M05', 'GT', 'PBKS', '2025-03-25 19:30:00+05:30', 'Narendra Modi, Ahmedabad', 'scheduled'),
-  ('IPL2025-M06', 'KKR', 'SRH', '2025-03-26 19:30:00+05:30', 'Eden Gardens, Kolkata', 'scheduled'),
-  ('IPL2025-M07', 'CSK', 'MI', '2025-03-27 19:30:00+05:30', 'Chepauk, Chennai', 'scheduled'),
-  ('IPL2025-M08', 'RCB', 'DC', '2025-03-28 19:30:00+05:30', 'Chinnaswamy, Bengaluru', 'scheduled'),
-  ('IPL2025-M09', 'RR', 'GT', '2025-03-29 15:30:00+05:30', 'Sawai Mansingh, Jaipur', 'scheduled'),
-  ('IPL2025-M10', 'PBKS', 'LSG', '2025-03-29 19:30:00+05:30', 'Mullanpur, Chandigarh', 'scheduled')
+  ('IPL2025-M01', 'CSK', 'RCB', '2026-03-22 19:30:00+05:30', 'Chepauk, Chennai', 'scheduled'),
+  ('IPL2025-M02', 'MI', 'KKR', '2026-03-23 15:30:00+05:30', 'Wankhede, Mumbai', 'scheduled'),
+  ('IPL2025-M03', 'SRH', 'RR', '2026-03-23 19:30:00+05:30', 'Rajiv Gandhi, Hyderabad', 'scheduled'),
+  ('IPL2025-M04', 'DC', 'LSG', '2026-03-24 19:30:00+05:30', 'Arun Jaitley, Delhi', 'scheduled'),
+  ('IPL2025-M05', 'GT', 'PBKS', '2026-03-25 19:30:00+05:30', 'Narendra Modi, Ahmedabad', 'scheduled'),
+  ('IPL2025-M06', 'KKR', 'SRH', '2026-03-26 19:30:00+05:30', 'Eden Gardens, Kolkata', 'scheduled'),
+  ('IPL2025-M07', 'CSK', 'MI', '2026-03-27 19:30:00+05:30', 'Chepauk, Chennai', 'scheduled'),
+  ('IPL2025-M08', 'RCB', 'DC', '2026-03-28 19:30:00+05:30', 'Chinnaswamy, Bengaluru', 'scheduled'),
+  ('IPL2025-M09', 'RR', 'GT', '2026-03-29 15:30:00+05:30', 'Sawai Mansingh, Jaipur', 'scheduled'),
+  ('IPL2025-M10', 'PBKS', 'LSG', '2026-03-29 19:30:00+05:30', 'Mullanpur, Chandigarh', 'scheduled')
 ON CONFLICT (fixture_id) DO NOTHING;

@@ -1,6 +1,7 @@
 "use client";
+import React, { useState } from "react";
 import { StandingWithTeam } from "@/types";
-import { useState } from "react";
+import { IPL_TEAMS } from "@/components/TeamSelector";
 
 interface Props {
   standings: StandingWithTeam[];
@@ -123,9 +124,8 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
             const isEvenRow = idx % 2 === 1;
 
             return (
-              <>
+              <React.Fragment key={s.team_id}>
                 <tr
-                  key={s.team_id}
                   className={`border-b transition-colors ${
                     isHighlighted
                       ? "bg-blue-50 border-blue-100"
@@ -151,12 +151,23 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
                   {/* Team */}
                   <td className="px-2 sm:px-3 py-2.5">
                     <div className="flex items-center gap-2">
-                      <div
-                        className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-black shrink-0 shadow-sm"
-                        style={{ backgroundColor: teamColor, color: teamTextColor }}
-                      >
-                        {s.team?.short_name?.slice(0, 2) ?? s.team_id.slice(0, 2)}
-                      </div>
+                      {(() => {
+                        const logoUrl = IPL_TEAMS.find(t => t.team_id === s.team_id)?.logo_url;
+                        const initials = s.team?.short_name?.slice(0, 2) ?? s.team_id.slice(0, 2);
+                        return (
+                          <div
+                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[10px] sm:text-[11px] font-black shrink-0 shadow-sm overflow-hidden"
+                            style={{ backgroundColor: teamColor }}
+                          >
+                            {logoUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img src={logoUrl} alt={s.team_id} className="w-full h-full object-contain p-0.5"
+                                onError={(e) => { const img = e.currentTarget as HTMLImageElement; img.style.display="none"; (img.nextElementSibling as HTMLElement|null)?.removeAttribute("hidden"); }} />
+                            ) : null}
+                            <span hidden={!!logoUrl} style={{ color: teamTextColor }}>{initials}</span>
+                          </div>
+                        );
+                      })()}
                       <div>
                         <span
                           className={`text-xs sm:text-sm leading-tight ${
@@ -232,7 +243,7 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
                     </td>
                   </tr>
                 )}
-              </>
+              </React.Fragment>
             );
           })}
         </tbody>

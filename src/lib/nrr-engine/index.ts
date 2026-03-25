@@ -337,7 +337,7 @@ export function computeChasingInflectionBands(
   let prevRanking = "";
   let bandStart = 6;
 
-  for (let balls = 6; balls <= 117; balls++) {
+  for (let balls = 6; balls <= 120; balls++) {
     const overs = balls / 6;
     const ranking = rankStandings(
       simulateChasingWin(standings, chaserTeamId, defenderTeamId, overs)
@@ -347,7 +347,7 @@ export function computeChasingInflectionBands(
 
     if (!prevRanking) prevRanking = ranking;
 
-    if (ranking !== prevRanking || balls === 117) {
+    if (ranking !== prevRanking || balls === 120) {
       const snapshot = rankStandings(
         simulateChasingWin(standings, chaserTeamId, defenderTeamId, bandStart / 6)
       );
@@ -359,7 +359,7 @@ export function computeChasingInflectionBands(
       if (ranking !== prevRanking) {
         bandStart = balls;
         prevRanking = ranking;
-        if (balls === 117) {
+        if (balls === 120) {
           bands.push({
             balls_min: balls,
             balls_max: null,
@@ -387,8 +387,8 @@ export function findChasingNRRBreakevenBalls(
   const cur = standings.find((t) => t.team_id === chaserTeamId);
   if (!cur) return null;
   const currentNRR = computeNRR(cur);
-  // Scan from slow (117 balls) down — return the highest balls value where NRR still improves
-  for (let balls = 117; balls >= 6; balls--) {
+  // Scan from slow (120 balls = 20 overs) down — return the highest balls value where NRR still improves
+  for (let balls = 120; balls >= 6; balls--) {
     const sim = simulateChasingWin(standings, chaserTeamId, defenderTeamId, balls / 6);
     const chaser = sim.find((t) => t.team_id === chaserTeamId);
     if (chaser && computeNRR(chaser) > currentNRR) return balls;

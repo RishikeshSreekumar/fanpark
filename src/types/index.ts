@@ -15,6 +15,18 @@ export interface Team {
   name: string;
   short_name: string;
   color_hex: string;
+  logo_url?: string;
+}
+
+export interface FixtureResult {
+  winning_team_id: string;
+  losing_team_id: string;
+  win_type: "runs" | "wickets" | "tie" | "super_over";
+  win_margin: number;
+  team_a_runs: number | null;
+  team_a_overs: number | null;
+  team_b_runs: number | null;
+  team_b_overs: number | null;
 }
 
 export interface Fixture {
@@ -25,6 +37,37 @@ export interface Fixture {
   venue: string | null;
   status: "scheduled" | "completed" | "abandoned" | "dls_affected";
   result_entered: boolean;
+  winning_team_id?: string | null;
+  result?: FixtureResult | null;
+}
+
+export interface PlayerSeasonStats {
+  player_id: string;
+  team_id: string;
+  player_name: string;
+  matches: number;
+  season_runs: number;
+  season_sixes: number;
+  strike_rate: number | null;
+  season_wickets: number;
+  economy: number | null;
+  bowling_avg: number | null;
+}
+
+export interface TeamPerformers {
+  mostRuns: { player_name: string; value: number; secondary: string | null } | null;
+  mostWickets: { player_name: string; value: number; secondary: string | null } | null;
+  bestEconomy: { player_name: string; value: number; secondary: string | null } | null;
+  bestStrikeRate: { player_name: string; value: number; secondary: string | null } | null;
+  mostSixes: { player_name: string; value: number; secondary: string | null } | null;
+  teamRunsTotal: number;
+}
+
+export interface H2HRecord {
+  myWins: number;
+  theirWins: number;
+  total: number;
+  seasonsLabel: string | null; // e.g. "All-time (2008–2024)" or "IPL 2026"
 }
 
 export interface MatchResult {

@@ -1,171 +1,309 @@
 "use client";
-import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
+import { adminFetch } from "@/lib/admin-fetch";
+import type { Fixture } from "@/types";
 
-const IPL_TEAM_IDS = ["CSK", "MI", "RCB", "KKR", "SRH", "DC", "RR", "PBKS", "GT", "LSG"];
+const IPL_TEAMS = ["CSK", "MI", "RCB", "KKR", "SRH", "DC", "RR", "PBKS", "GT", "LSG"];
+
+interface ResultForm {
+  fixture_id: string;
+  winning_team_id: string;
+  losing_team_id: string;
+  win_type: "runs" | "wickets" | "tie" | "super_over";
+  win_margin: number;
+  team_a_runs: number;
+  team_a_overs: number;
+  team_a_allout: boolean;
+  team_b_runs: number;
+  team_b_overs: number;
+  team_b_allout: boolean;
+}
+
+function defaultForm(fixture?: Fixture): ResultForm {
+  return {
+    fixture_id: fixture?.fixture_id ?? "",
+    winning_team_id: "",
+    losing_team_id: "",
+    win_type: "runs",
+    win_margin: 0,
+    team_a_runs: 0,
+    team_a_overs: 20,
+    team_a_allout: false,
+    team_b_runs: 0,
+    team_b_overs: 20,
+    team_b_allout: false,
+  };
+}
 
 export default function AdminResultsPage() {
-  const [fixtureId, setFixtureId] = useState("");
-  const [winnerTeam, setWinnerTeam] = useState("");
-  const [loserTeam, setLoserTeam] = useState("");
-  const [winType, setWinType] = useState<"runs" | "wickets" | "tie" | "super_over">("runs");
-  const [winMargin, setWinMargin] = useState(0);
-  const [teamARuns, setTeamARuns] = useState(0);
-  const [teamAOvers, setTeamAOvers] = useState(20);
-  const [teamAAllout, setTeamAAllout] = useState(false);
-  const [teamBRuns, setTeamBRuns] = useState(0);
-  const [teamBOvers, setTeamBOvers] = useState(20);
-  const [teamBAllout, setTeamBAllout] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
+  const [fixtures, setFixtures] = useState<Fixture[]>([]);
+  const [selected, setSelected] = useState<Fixture | null>(null);
+  const [form, setForm] = useState<ResultForm>(defaultForm());
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
+
+  const showToast = (msg: string, ok = true) => {
+    setToast({ msg, ok });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  useEffect(() => {
+    adminFetch("/api/admin/fixtures")
+      .then((r) => r.json())
+      .then((data) => { if (Array.isArray(data)) setFixtures(data); });
+  }, []);
+
+  const pending = fixtures.filter((f) => f.status === "scheduled" && !f.result_entered);
+  const completed = fixtures.filter((f) => f.status === "completed").sort((a, b) => new Date(b.match_date).getTime() - new Date(a.match_date).getTime());
+
+  const selectFixture = (f: Fixture) => {
+    setSelected(f);
+    setForm(defaultForm(f));
+  };
+
+  const set = <K extends keyof ResultForm>(k: K, v: ResultForm[K]) =>
+    setForm((prev) => {
+      const next = { ...prev, [k]: v };
+      // Auto-set losing team when winning team changes
+      if (k === "winning_team_id" && selected) {
+        const teams = [selected.team_a_id, selected.team_b_id];
+        next.losing_team_id = teams.find((t) => t !== v) ?? "";
+      }
+      return next;
+    });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const supabase = createClient();
-
-    const { error } = await supabase.from("match_results").insert({
-      fixture_id: fixtureId,
-      winning_team_id: winnerTeam,
-      losing_team_id: loserTeam,
-      win_type: winType,
-      win_margin: winMargin,
-      team_a_runs: teamARuns,
-      team_a_overs: teamAOvers,
-      team_a_allout: teamAAllout,
-      team_b_runs: teamBRuns,
-      team_b_overs: teamBOvers,
-      team_b_allout: teamBAllout,
+    if (!selected) return;
+    setSaving(true);
+    const res = await adminFetch("/api/admin/results", {
+      method: "POST",
+      body: JSON.stringify(form),
     });
+    setSaving(false);
 
-    if (error) {
-      setStatus(`Error: ${error.message}`);
+    if (res.ok) {
+      showToast("Result saved successfully!");
+      setSelected(null);
+      setForm(defaultForm());
+      // Refresh fixtures
+      adminFetch("/api/admin/fixtures")
+        .then((r) => r.json())
+        .then((data) => { if (Array.isArray(data)) setFixtures(data); });
     } else {
-      // Update fixture status
-      await supabase
-        .from("fixtures")
-        .update({ status: "completed", result_entered: true })
-        .eq("fixture_id", fixtureId);
-      setStatus("Result saved successfully!");
+      const data = await res.json();
+      showToast(data.error ?? "Failed to save result.", false);
     }
   };
 
   return (
-    <div className="max-w-xl">
-      <h1 className="text-xl font-bold mb-6">Enter Match Result</h1>
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <div>
+      {toast && (
+        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ${toast.ok ? "bg-green-600" : "bg-red-600"}`}>
+          {toast.msg}
+        </div>
+      )}
+
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">Match Results</h1>
+        <p className="text-sm text-slate-500 mt-0.5">Select a fixture then enter the result</p>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Left: fixture selection */}
         <div>
-          <label className="block text-sm font-medium mb-1">Fixture ID</label>
-          <input
-            className="w-full border rounded px-3 py-2"
-            value={fixtureId}
-            onChange={(e) => setFixtureId(e.target.value)}
-            placeholder="e.g. IPL2025-M34"
-            required
-          />
+          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
+            Pending Fixtures ({pending.length})
+          </h2>
+          {pending.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-5 text-sm text-slate-400 text-center">
+              All fixtures have results entered.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {pending.map((f) => (
+                <button
+                  key={f.fixture_id}
+                  onClick={() => selectFixture(f)}
+                  className={`w-full text-left bg-white border rounded-xl p-4 transition ${
+                    selected?.fixture_id === f.fixture_id
+                      ? "border-orange-400 ring-2 ring-orange-200"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <p className="font-bold text-slate-900">{f.team_a_id} vs {f.team_b_id}</p>
+                    <span className="font-mono text-xs text-slate-400">{f.fixture_id}</span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {new Date(f.match_date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                    {f.venue && ` · ${f.venue}`}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {completed.length > 0 && (
+            <div className="mt-6">
+              <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
+                Completed ({completed.length})
+              </h2>
+              <div className="space-y-2">
+                {completed.slice(0, 8).map((f) => (
+                  <div key={f.fixture_id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">{f.team_a_id} vs {f.team_b_id}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {new Date(f.match_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                        {f.winning_team_id && <span className="ml-1 text-green-600 font-medium">· {f.winning_team_id} won</span>}
+                      </p>
+                    </div>
+                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Done</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">Winning Team</label>
-            <select
-              className="w-full border rounded px-3 py-2"
-              value={winnerTeam}
-              onChange={(e) => setWinnerTeam(e.target.value)}
-              required
-            >
-              <option value="">Select...</option>
-              {IPL_TEAM_IDS.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">Losing Team</label>
-            <select
-              className="w-full border rounded px-3 py-2"
-              value={loserTeam}
-              onChange={(e) => setLoserTeam(e.target.value)}
-              required
-            >
-              <option value="">Select...</option>
-              {IPL_TEAM_IDS.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-        </div>
+        {/* Right: result form */}
+        <div>
+          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
+            Enter Result
+          </h2>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">Win Type</label>
-            <select
-              className="w-full border rounded px-3 py-2"
-              value={winType}
-              onChange={(e) => setWinType(e.target.value as typeof winType)}
-            >
-              <option value="runs">Runs</option>
-              <option value="wickets">Wickets</option>
-              <option value="tie">Tie</option>
-              <option value="super_over">Super Over</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">Win Margin</label>
-            <input
-              type="number"
-              className="w-full border rounded px-3 py-2"
-              value={winMargin}
-              onChange={(e) => setWinMargin(parseInt(e.target.value))}
-            />
-          </div>
-        </div>
+          {!selected ? (
+            <div className="bg-white border-2 border-dashed border-slate-200 rounded-xl p-8 text-center text-slate-400">
+              <svg className="w-8 h-8 mx-auto mb-2 opacity-40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5" />
+              </svg>
+              <p className="text-sm">Select a fixture on the left</p>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+              {/* Selected fixture header */}
+              <div className="bg-slate-50 rounded-lg px-4 py-3">
+                <p className="font-bold text-slate-900">{selected.team_a_id} vs {selected.team_b_id}</p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {new Date(selected.match_date).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+                  {selected.venue && ` · ${selected.venue}`}
+                </p>
+              </div>
 
-        <div className="border rounded-lg p-4 space-y-3">
-          <p className="font-medium text-sm">Team A Innings</p>
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="text-xs text-gray-500">Runs</label>
-              <input type="number" className="w-full border rounded px-2 py-1 text-sm" value={teamARuns}
-                onChange={(e) => setTeamARuns(parseInt(e.target.value))} />
-            </div>
-            <div>
-              <label className="text-xs text-gray-500">Overs</label>
-              <input type="number" step="0.1" className="w-full border rounded px-2 py-1 text-sm" value={teamAOvers}
-                onChange={(e) => setTeamAOvers(parseFloat(e.target.value))} />
-            </div>
-            <div className="flex items-end pb-1">
-              <label className="flex items-center gap-1 text-sm">
-                <input type="checkbox" checked={teamAAllout} onChange={(e) => setTeamAAllout(e.target.checked)} />
-                All-out
-              </label>
-            </div>
-          </div>
-        </div>
+              {/* Winner / loser */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Winner</label>
+                  <select
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    value={form.winning_team_id}
+                    onChange={(e) => set("winning_team_id", e.target.value)}
+                    required
+                  >
+                    <option value="">Select…</option>
+                    {IPL_TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Loser</label>
+                  <select
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    value={form.losing_team_id}
+                    onChange={(e) => set("losing_team_id", e.target.value)}
+                    required
+                  >
+                    <option value="">Select…</option>
+                    {IPL_TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+              </div>
 
-        <div className="border rounded-lg p-4 space-y-3">
-          <p className="font-medium text-sm">Team B Innings</p>
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="text-xs text-gray-500">Runs</label>
-              <input type="number" className="w-full border rounded px-2 py-1 text-sm" value={teamBRuns}
-                onChange={(e) => setTeamBRuns(parseInt(e.target.value))} />
-            </div>
-            <div>
-              <label className="text-xs text-gray-500">Overs</label>
-              <input type="number" step="0.1" className="w-full border rounded px-2 py-1 text-sm" value={teamBOvers}
-                onChange={(e) => setTeamBOvers(parseFloat(e.target.value))} />
-            </div>
-            <div className="flex items-end pb-1">
-              <label className="flex items-center gap-1 text-sm">
-                <input type="checkbox" checked={teamBAllout} onChange={(e) => setTeamBAllout(e.target.checked)} />
-                All-out
-              </label>
-            </div>
-          </div>
-        </div>
+              {/* Win type / margin */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Win Type</label>
+                  <select
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    value={form.win_type}
+                    onChange={(e) => set("win_type", e.target.value as ResultForm["win_type"])}
+                  >
+                    <option value="runs">Runs</option>
+                    <option value="wickets">Wickets</option>
+                    <option value="tie">Tie</option>
+                    <option value="super_over">Super Over</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Margin</label>
+                  <input
+                    type="number"
+                    min={0}
+                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                    value={form.win_margin}
+                    onChange={(e) => set("win_margin", parseInt(e.target.value) || 0)}
+                  />
+                </div>
+              </div>
 
-        <button type="submit" className="w-full py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
-          Save Result
-        </button>
-        {status && (
-          <p className={`text-sm ${status.startsWith("Error") ? "text-red-600" : "text-green-600"}`}>{status}</p>
-        )}
-      </form>
+              {/* Team A innings */}
+              <div className="border border-slate-100 rounded-xl p-4">
+                <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_a_id} Innings</p>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Runs</label>
+                    <input type="number" min={0} className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      value={form.team_a_runs} onChange={(e) => set("team_a_runs", parseInt(e.target.value) || 0)} />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Overs</label>
+                    <input type="number" min={0} step="0.1" className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      value={form.team_a_overs} onChange={(e) => set("team_a_overs", parseFloat(e.target.value) || 0)} />
+                  </div>
+                  <div className="flex items-end pb-1">
+                    <label className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
+                      <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={form.team_a_allout} onChange={(e) => set("team_a_allout", e.target.checked)} />
+                      All out
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Team B innings */}
+              <div className="border border-slate-100 rounded-xl p-4">
+                <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_b_id} Innings</p>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Runs</label>
+                    <input type="number" min={0} className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      value={form.team_b_runs} onChange={(e) => set("team_b_runs", parseInt(e.target.value) || 0)} />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-slate-500 mb-1">Overs</label>
+                    <input type="number" min={0} step="0.1" className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      value={form.team_b_overs} onChange={(e) => set("team_b_overs", parseFloat(e.target.value) || 0)} />
+                  </div>
+                  <div className="flex items-end pb-1">
+                    <label className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
+                      <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={form.team_b_allout} onChange={(e) => set("team_b_allout", e.target.checked)} />
+                      All out
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setSelected(null)} className="flex-1 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition">
+                  Cancel
+                </button>
+                <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white rounded-xl text-sm font-semibold transition">
+                  {saving ? "Saving…" : "Save Result"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
