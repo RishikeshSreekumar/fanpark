@@ -29,7 +29,7 @@ export const NAV_GROUPS: NavGroup[] = [
     matchPaths: ["/fixtures", "/table", "/playoffs", "/stats"],
     children: [
       { href: "/fixtures", label: "Fixtures" },
-      { href: "/table", label: "Table" },
+      { href: "/table", label: "Standings" },
       { href: "/playoffs", label: "Playoffs" },
       { href: "/stats", label: "Stats", badge: "Soon" },
     ],

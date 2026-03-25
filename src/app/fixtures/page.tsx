@@ -71,8 +71,8 @@ export default function FixturesPage() {
 
   const activeFilterCount = (teamFilter ? 1 : 0) + (venueFilter ? 1 : 0);
 
-  // Whether there are upcoming matches in the current view (for the go-to-next button)
-  const hasNextMatch = (fixtures ?? []).some((f) => f.status === "scheduled");
+  // Whether there are upcoming matches in the current *filtered* view (for the go-to-next button)
+  const hasNextMatch = filtered.some((f) => f.status === "scheduled");
   const showGoToNext = hasNextMatch && hasCompletedAbove && statusFilter !== "scheduled";
 
   return (

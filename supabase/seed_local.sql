@@ -992,39 +992,6 @@ UPDATE fixtures SET winning_team_id = 'LSG'  WHERE fixture_id = 'IPL2026-M32';
 UPDATE fixtures SET winning_team_id = 'PBKS' WHERE fixture_id = 'IPL2026-M33';
 UPDATE fixtures SET winning_team_id = 'DC'   WHERE fixture_id = 'IPL2026-M34';
 UPDATE fixtures SET winning_team_id = 'RCB'  WHERE fixture_id = 'IPL2026-M35';
-
--- ---------------------------------------------------------------
--- Historical H2H fixtures (past seasons, winner only — no match_results)
--- Gives depth to the Next Fixture H2H strip.
--- ---------------------------------------------------------------
-INSERT INTO fixtures (fixture_id, team_a_id, team_b_id, match_date, venue, status, result_entered, winning_team_id) VALUES
-  -- KKR vs DC (5 historical: KKR 3, DC 2)
-  ('H2H-KKR-DC-01', 'KKR', 'DC', '2024-04-10 19:30:00+05:30', 'Eden Gardens, Kolkata',   'completed', false, 'KKR'),
-  ('H2H-KKR-DC-02', 'DC',  'KKR','2024-04-25 19:30:00+05:30', 'Arun Jaitley, Delhi',     'completed', false, 'DC'),
-  ('H2H-KKR-DC-03', 'KKR', 'DC', '2023-04-16 19:30:00+05:30', 'Eden Gardens, Kolkata',   'completed', false, 'KKR'),
-  ('H2H-KKR-DC-04', 'DC',  'KKR','2023-05-03 19:30:00+05:30', 'Arun Jaitley, Delhi',     'completed', false, 'DC'),
-  ('H2H-KKR-DC-05', 'KKR', 'DC', '2022-04-26 19:30:00+05:30', 'Eden Gardens, Kolkata',   'completed', false, 'KKR'),
-
-  -- MI vs RR (5 historical: MI 3, RR 2)
-  ('H2H-MI-RR-01',  'MI',  'RR', '2024-04-12 19:30:00+05:30', 'Wankhede, Mumbai',         'completed', false, 'MI'),
-  ('H2H-MI-RR-02',  'RR',  'MI', '2024-04-27 15:30:00+05:30', 'Sawai Mansingh, Jaipur',   'completed', false, 'RR'),
-  ('H2H-MI-RR-03',  'MI',  'RR', '2023-04-18 19:30:00+05:30', 'Wankhede, Mumbai',         'completed', false, 'MI'),
-  ('H2H-MI-RR-04',  'RR',  'MI', '2023-05-01 19:30:00+05:30', 'Sawai Mansingh, Jaipur',   'completed', false, 'RR'),
-  ('H2H-MI-RR-05',  'MI',  'RR', '2022-04-23 19:30:00+05:30', 'Wankhede, Mumbai',         'completed', false, 'MI'),
-
-  -- CSK vs SRH (4 historical: CSK 3, SRH 1)
-  ('H2H-CSK-SRH-01','CSK', 'SRH','2024-04-05 19:30:00+05:30', 'Chepauk, Chennai',         'completed', false, 'CSK'),
-  ('H2H-CSK-SRH-02','SRH', 'CSK','2024-04-22 19:30:00+05:30', 'Rajiv Gandhi, Hyderabad',  'completed', false, 'SRH'),
-  ('H2H-CSK-SRH-03','CSK', 'SRH','2023-04-21 19:30:00+05:30', 'Chepauk, Chennai',         'completed', false, 'CSK'),
-  ('H2H-CSK-SRH-04','SRH', 'CSK','2023-05-06 19:30:00+05:30', 'Rajiv Gandhi, Hyderabad',  'completed', false, 'CSK'),
-
-  -- RCB vs GT (4 historical: RCB 2, GT 2)
-  ('H2H-RCB-GT-01', 'RCB', 'GT', '2024-04-08 19:30:00+05:30', 'Chinnaswamy, Bengaluru',   'completed', false, 'RCB'),
-  ('H2H-RCB-GT-02', 'GT',  'RCB','2024-04-30 19:30:00+05:30', 'Narendra Modi, Ahmedabad', 'completed', false, 'GT'),
-  ('H2H-RCB-GT-03', 'RCB', 'GT', '2023-04-29 19:30:00+05:30', 'Chinnaswamy, Bengaluru',   'completed', false, 'GT'),
-  ('H2H-RCB-GT-04', 'GT',  'RCB','2023-05-08 19:30:00+05:30', 'Narendra Modi, Ahmedabad', 'completed', false, 'RCB')
-ON CONFLICT (fixture_id) DO NOTHING;
-
 -- ---------------------------------------------------------------
 -- Player Season Stats (mid-season, 7 matches per team)
 -- Scaled up from 2-match baseline (~3.5x with variance)

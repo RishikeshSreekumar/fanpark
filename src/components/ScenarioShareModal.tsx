@@ -124,7 +124,7 @@ function ScenarioCard({
             className="w-11 h-11 rounded-xl flex items-center justify-center text-sm font-black shadow shrink-0"
             style={{ backgroundColor: "rgba(255,255,255,0.2)", color: textColor }}
           >
-            {winnerShort.slice(0, 2)}
+            {winnerShort.slice(0, 3)}
           </div>
           <div>
             {hasTarget ? (
@@ -225,7 +225,7 @@ function ScenarioCard({
                     outlineOffset: "1px",
                   }}
                 >
-                  {t.team_id.slice(0, 2)}
+                  {t.team_id.slice(0, 3)}
                 </div>
               );
             })}

@@ -5,6 +5,7 @@ import { useFixtures } from "@/hooks/useFixtures";
 import {
   applyMatchResult,
   rankStandings,
+  computeNRR,
   TeamStanding,
   RankedTeam,
 } from "@/lib/nrr-engine";
@@ -572,18 +573,24 @@ export default function ScenarioBuilderPage() {
     return rankStandings(cur);
   }, [baseStandings, scheduledFixtures, results]);
 
-  // Baseline map for delta display
-  const baseMap = useMemo(
-    () =>
-      (standings ?? []).reduce(
-        (acc, s) => {
-          acc[s.team_id] = { rank: s.rank ?? 99, nrr: s.nrr, points: s.points };
-          return acc;
-        },
-        {} as Record<string, { rank: number; nrr: number; points: number }>
-      ),
-    [standings]
-  );
+  // Baseline map for delta display — use computeNRR from totals so it matches the
+  // projected standings (which also use computeNRR), preventing spurious NRR deltas
+  // for teams uninvolved in the simulated matches.
+  const baseMap = useMemo(() => {
+    const baseById = Object.fromEntries(baseStandings.map((b) => [b.team_id, b]));
+    return (standings ?? []).reduce(
+      (acc, s) => {
+        const base = baseById[s.team_id];
+        acc[s.team_id] = {
+          rank: s.rank ?? 99,
+          nrr: base ? computeNRR(base) : s.nrr,
+          points: s.points,
+        };
+        return acc;
+      },
+      {} as Record<string, { rank: number; nrr: number; points: number }>
+    );
+  }, [standings, baseStandings]);
 
   const handleResultChange = useCallback((r: ScenarioResult) => {
     setResults((prev) => ({ ...prev, [r.fixtureId]: r }));

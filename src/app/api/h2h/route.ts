@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
     supabase
       .from("fixtures")
       .select("winning_team_id")
+      .like("fixture_id", "IPL2026-%")
       .eq("status", "completed")
       .or(`and(team_a_id.eq.${a},team_b_id.eq.${b}),and(team_a_id.eq.${b},team_b_id.eq.${a})`),
   ]);
