@@ -119,39 +119,117 @@ function TeamsDropdown() {
   );
 }
 
-// ─── Flat Primary Nav ─────────────────────────────────────────────────
-// All destinations visible at once — no hidden sub-tabs
+// ─── Hover Dropdown Group ──────────────────────────────────────────────
 
-const NAV_ITEMS = [
-  { href: "/",           label: "Home",       exact: true  },
-  { href: "/fixtures",   label: "Fixtures",   exact: false },
-  { href: "/table",      label: "Standings",  exact: false },
-  { href: "/playoffs",   label: "Playoffs",   exact: false },
-  { href: "/scenario",   label: "What-If",    exact: false },
-  { href: "/calculator", label: "Calculator", exact: false },
+interface NavGroupItem {
+  href: string;
+  label: string;
+}
+
+function NavGroup({ label, items }: { label: string; items: NavGroupItem[] }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isActive = items.some((item) => pathname.startsWith(item.href));
+
+  const handleMouseEnter = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setOpen(true);
+  };
+
+  const handleMouseLeave = () => {
+    timerRef.current = setTimeout(() => setOpen(false), 120);
+  };
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      <button
+        className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-150 flex items-center gap-1 whitespace-nowrap ${
+          isActive
+            ? "bg-white/15 text-white"
+            : "text-blue-200/60 hover:text-white hover:bg-white/[0.07]"
+        }`}
+      >
+        {label}
+        <svg
+          className={`w-3 h-3 opacity-50 transition-transform duration-150 ${open ? "rotate-180 opacity-80" : ""}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+
+      <div
+        className={`absolute top-full left-0 pt-1.5 transition-all duration-150 z-[60] ${
+          open ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"
+        }`}
+      >
+        <div className="bg-white rounded-xl shadow-2xl border border-slate-100 py-1.5 min-w-[140px]">
+          {items.map(({ href, label: itemLabel }) => {
+            const isItemActive = pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setOpen(false)}
+                className={`block px-4 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+                  isItemActive
+                    ? "text-purple-700 bg-purple-50"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                }`}
+              >
+                {itemLabel}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Flat Primary Nav ─────────────────────────────────────────────────
+
+const SEASON_ITEMS: NavGroupItem[] = [
+  { href: "/fixtures",   label: "Fixtures"   },
+  { href: "/table",      label: "Standings"  },
+  { href: "/playoffs",   label: "Playoffs"   },
+];
+
+const PREDICTION_ITEMS: NavGroupItem[] = [
+  { href: "/scenario",   label: "What-If"    },
+  { href: "/calculator", label: "Calculator" },
 ];
 
 export function PrimaryNav() {
   const pathname = usePathname();
+  const isHome = pathname === "/";
 
   return (
     <nav className="flex items-center gap-0.5">
-      {NAV_ITEMS.map(({ href, label, exact }) => {
-        const isActive = exact ? pathname === href : pathname.startsWith(href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-150 whitespace-nowrap ${
-              isActive
-                ? "bg-white/15 text-white"
-                : "text-blue-200/60 hover:text-white hover:bg-white/[0.07]"
-            }`}
-          >
-            {label}
-          </Link>
-        );
-      })}
+      <Link
+        href="/"
+        className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-150 whitespace-nowrap ${
+          isHome
+            ? "bg-white/15 text-white"
+            : "text-blue-200/60 hover:text-white hover:bg-white/[0.07]"
+        }`}
+      >
+        My Team
+      </Link>
+
+      <NavGroup label="Season" items={SEASON_ITEMS} />
+      <NavGroup label="Predictions" items={PREDICTION_ITEMS} />
 
       <div className="w-px h-5 bg-white/10 mx-1" />
       <TeamsDropdown />

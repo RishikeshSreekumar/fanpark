@@ -12,21 +12,28 @@ import { ProductTour } from "@/components/ProductTour";
 function CricketBallIcon() {
   return (
     <svg viewBox="0 0 32 32" className="w-full h-full" aria-hidden="true">
-      <circle cx="16" cy="16" r="14" fill="white" />
-      <path d="M6 13 C10 9, 14 8, 16 8 C18 8, 22 9, 26 13" stroke="#dc2626" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-      <path d="M6 19 C10 23, 14 24, 16 24 C18 24, 22 23, 26 19" stroke="#dc2626" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-      <circle cx="8"  cy="12" r="0.6" fill="#dc2626" />
-      <circle cx="11" cy="10" r="0.6" fill="#dc2626" />
-      <circle cx="14" cy="8.8" r="0.6" fill="#dc2626" />
-      <circle cx="18" cy="8.8" r="0.6" fill="#dc2626" />
-      <circle cx="21" cy="10" r="0.6" fill="#dc2626" />
-      <circle cx="24" cy="12" r="0.6" fill="#dc2626" />
-      <circle cx="8"  cy="20" r="0.6" fill="#dc2626" />
-      <circle cx="11" cy="22" r="0.6" fill="#dc2626" />
-      <circle cx="14" cy="23.2" r="0.6" fill="#dc2626" />
-      <circle cx="18" cy="23.2" r="0.6" fill="#dc2626" />
-      <circle cx="21" cy="22" r="0.6" fill="#dc2626" />
-      <circle cx="24" cy="20" r="0.6" fill="#dc2626" />
+      <circle cx="16" cy="16" r="14" fill="#c0392b" />
+      <circle cx="16" cy="16" r="14" fill="url(#ballShine)" />
+      <defs>
+        <radialGradient id="ballShine" cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stopColor="rgba(255,255,255,0.18)" />
+          <stop offset="100%" stopColor="rgba(0,0,0,0.18)" />
+        </radialGradient>
+      </defs>
+      <path d="M6 13 C10 9, 14 8, 16 8 C18 8, 22 9, 26 13" stroke="rgba(255,240,220,0.9)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M6 19 C10 23, 14 24, 16 24 C18 24, 22 23, 26 19" stroke="rgba(255,240,220,0.9)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <circle cx="8"  cy="12" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="11" cy="10" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="14" cy="8.8" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="18" cy="8.8" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="21" cy="10" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="24" cy="12" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="8"  cy="20" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="11" cy="22" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="14" cy="23.2" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="18" cy="23.2" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="21" cy="22" r="0.7" fill="rgba(255,240,220,0.8)" />
+      <circle cx="24" cy="20" r="0.7" fill="rgba(255,240,220,0.8)" />
     </svg>
   );
 }
@@ -40,7 +47,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col" style={{ background: "linear-gradient(160deg, #ede8ff 0%, #f9f8ff 35%, #ffffff 60%, #fff4e6 100%)" }}>
       <SplashScreen />
       <StaleDataBanner />
 
@@ -57,15 +64,15 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           <div className="relative max-w-5xl mx-auto px-4 flex items-center justify-between h-14">
             {/* Logo — "Fan" white, "Park" green */}
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-400 via-orange-500 to-red-600 flex items-center justify-center shadow-lg shadow-orange-500/30 group-hover:shadow-orange-500/50 transition-shadow p-1 ring-1 ring-white/10">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-700 via-red-600 to-red-800 flex items-center justify-center shadow-lg shadow-red-700/40 group-hover:shadow-red-700/60 transition-shadow p-1 ring-1 ring-white/10">
                 <CricketBallIcon />
               </div>
-              <div className="flex items-baseline gap-2">
-                <span className="font-display font-extrabold text-lg tracking-wide uppercase drop-shadow-sm">
+              <div className="flex flex-col leading-none gap-0.5">
+                <span className="font-display font-extrabold text-lg tracking-wide uppercase drop-shadow-sm leading-none">
                   <span className="text-white">Fan</span>
                   <span style={{ color: "#22c55e" }}>Park</span>
                 </span>
-                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-gradient-to-r from-orange-500/25 to-yellow-500/25 text-orange-300 text-[10px] font-bold uppercase tracking-wider border border-orange-400/30 shadow-sm shadow-orange-500/10">
+                <span className="text-orange-300 text-[9px] font-bold uppercase tracking-[0.2em] leading-none">
                   IPL 2026
                 </span>
               </div>

@@ -55,11 +55,14 @@ export function rankStandings(standings: TeamStanding[]): RankedTeam[] {
 /**
  * Apply a match result to standings and return updated standings.
  *
- * Rules:
- * - Team all-out → use 20.0 as overs denominator
- * - Win by runs → winner uses 20.0 overs as faced denominator; loser uses actual (or 20.0 if allout)
- * - Win by wickets → winner uses actual overs used as faced denominator
- * - Tied → NRR-neutral (no delta)
+ * Rules (ICC T20 NRR):
+ * - Team all-out → use matchQuota (default 20) as overs denominator
+ * - Win by runs → winner used full quota overs (batted first); loser uses quota if all-out, else actual
+ * - Win by wickets → winner uses actual overs faced; loser uses quota if all-out, else actual
+ * - Tie → both teams add their innings to NRR accumulators; each gets 1 point
+ * - No result → call site handles points/counts; this function is not called for no_result
+ *
+ * @param matchQuota  Overs per side for this match (20 for standard; less for rain-reduced/DLS)
  */
 export function applyMatchResult(
   standings: TeamStanding[],
@@ -73,7 +76,8 @@ export function applyMatchResult(
   // Loser's innings
   loserRuns: number,
   loserOvers: number,
-  loserAllOut: boolean
+  loserAllOut: boolean,
+  matchQuota = 20.0
 ): TeamStanding[] {
   const updated = standings.map((team) => {
     if (team.team_id !== winnerTeamId && team.team_id !== loserTeamId) {
@@ -83,48 +87,62 @@ export function applyMatchResult(
     const isWinner = team.team_id === winnerTeamId;
 
     if (marginMode === "tie") {
-      // NRR-neutral: still count overs and runs but no points change
-      // Actually for tie: we add runs/overs as normal for NRR but it's neutral
-      // For simplicity in inflection bands, ties don't change ranking order via NRR
-      return team;
+      // Tied match: both innings count for NRR, each team gets 1 point.
+      // NRR impact is symmetric (same score both ways) so net change is 0,
+      // but the raw accumulators must be updated for cross-match NRR accuracy.
+      const selfRuns  = isWinner ? winnerRuns  : loserRuns;
+      const selfOvers = isWinner
+        ? (winnerAllOut ? matchQuota : winnerOvers)
+        : (loserAllOut  ? matchQuota : loserOvers);
+      const oppRuns   = isWinner ? loserRuns   : winnerRuns;
+      const oppOvers  = isWinner
+        ? (loserAllOut  ? matchQuota : loserOvers)
+        : (winnerAllOut ? matchQuota : winnerOvers);
+      return {
+        ...team,
+        points: team.points + 1,
+        runs_scored_total:   team.runs_scored_total   + selfRuns,
+        overs_faced_total:   team.overs_faced_total   + selfOvers,
+        runs_conceded_total: team.runs_conceded_total + oppRuns,
+        overs_bowled_total:  team.overs_bowled_total  + oppOvers,
+        nrr: 0, // will be recomputed
+      };
     }
 
     if (isWinner) {
-      // Winner scored winnerRuns in winnerOvers, conceded loserRuns in loserOvers
+      // Winner scored winnerRuns in winnerOvers, conceded loserRuns in loserOvers.
+      // Win by runs: winner batted first for full quota (or all-out → ICC uses quota).
+      // Win by wickets: winner chased, uses actual overs (all-out case still uses quota).
       const facedOvers =
         marginMode === "runs"
-          ? 20.0 // win by runs: chasing team batted full 20, winner set target
-          : winnerAllOut
-          ? 20.0
-          : winnerOvers; // win by wickets: winner chased down, used actual overs
+          ? matchQuota
+          : (winnerAllOut ? matchQuota : winnerOvers);
 
-      const bowledOvers = loserAllOut ? 20.0 : loserOvers;
+      const bowledOvers = loserAllOut ? matchQuota : loserOvers;
 
       return {
         ...team,
         points: team.points + 2,
-        runs_scored_total: team.runs_scored_total + winnerRuns,
-        overs_faced_total: team.overs_faced_total + facedOvers,
+        runs_scored_total:   team.runs_scored_total   + winnerRuns,
+        overs_faced_total:   team.overs_faced_total   + facedOvers,
         runs_conceded_total: team.runs_conceded_total + loserRuns,
-        overs_bowled_total: team.overs_bowled_total + bowledOvers,
+        overs_bowled_total:  team.overs_bowled_total  + bowledOvers,
         nrr: 0, // will be recomputed
       };
     } else {
-      // Loser scored loserRuns in loserOvers, conceded winnerRuns
-      const facedOvers = loserAllOut ? 20.0 : loserOvers;
+      // Loser scored loserRuns in loserOvers, conceded winnerRuns.
+      const facedOvers = loserAllOut ? matchQuota : loserOvers;
       const bowledOvers =
         marginMode === "runs"
-          ? 20.0 // loser bowled full 20 overs (winner batted full innings)
-          : winnerAllOut
-          ? 20.0
-          : winnerOvers;
+          ? matchQuota // winner batted full quota
+          : (winnerAllOut ? matchQuota : winnerOvers);
 
       return {
         ...team,
-        runs_scored_total: team.runs_scored_total + loserRuns,
-        overs_faced_total: team.overs_faced_total + facedOvers,
+        runs_scored_total:   team.runs_scored_total   + loserRuns,
+        overs_faced_total:   team.overs_faced_total   + facedOvers,
         runs_conceded_total: team.runs_conceded_total + winnerRuns,
-        overs_bowled_total: team.overs_bowled_total + bowledOvers,
+        overs_bowled_total:  team.overs_bowled_total  + bowledOvers,
         nrr: 0, // will be recomputed
       };
     }

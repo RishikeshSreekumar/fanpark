@@ -19,14 +19,15 @@ export interface Team {
 }
 
 export interface FixtureResult {
-  winning_team_id: string;
-  losing_team_id: string;
-  win_type: "runs" | "wickets" | "tie" | "super_over";
+  winning_team_id: string | null;
+  losing_team_id: string | null;
+  win_type: "runs" | "wickets" | "tie" | "super_over" | "no_result";
   win_margin: number;
   team_a_runs: number | null;
   team_a_overs: number | null;
   team_b_runs: number | null;
   team_b_overs: number | null;
+  match_quota?: number | null;
 }
 
 export interface Fixture {
@@ -73,16 +74,17 @@ export interface H2HRecord {
 export interface MatchResult {
   result_id: string;
   fixture_id: string;
-  winning_team_id: string;
-  losing_team_id: string;
-  win_type: "runs" | "wickets" | "tie" | "super_over";
-  win_margin: number;
-  team_a_runs: number;
-  team_a_overs: number;
+  winning_team_id: string | null;
+  losing_team_id: string | null;
+  win_type: "runs" | "wickets" | "tie" | "super_over" | "no_result";
+  win_margin: number | null;
+  team_a_runs: number | null;
+  team_a_overs: number | null;
   team_a_allout: boolean;
-  team_b_runs: number;
-  team_b_overs: number;
+  team_b_runs: number | null;
+  team_b_overs: number | null;
   team_b_allout: boolean;
+  match_quota: number | null;
   created_at: string;
 }
 

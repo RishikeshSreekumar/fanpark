@@ -183,9 +183,9 @@ function FixtureCard({
           {fixture.status === "completed" && fixture.result ? (
             <div>
               <div className="flex items-center justify-end gap-1 mb-0.5">
-                <TeamLogoCircle teamId={fixture.result.winning_team_id} size="sm" />
+                {fixture.result.winning_team_id && <TeamLogoCircle teamId={fixture.result.winning_team_id} size="sm" />}
                 <span className="text-xs font-bold text-slate-700">
-                  {fixture.result.winning_team_id}
+                  {fixture.result.winning_team_id ?? "No Result"}
                 </span>
               </div>
               <div className="text-[10px] text-green-600 font-semibold">

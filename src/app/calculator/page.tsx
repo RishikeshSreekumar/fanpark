@@ -146,18 +146,14 @@ function TeamWinChip({
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-3 p-4 rounded-xl border-2 font-semibold text-sm transition-all flex-1 ${
-        selected ? "border-transparent shadow-md" : "border-slate-200 hover:border-slate-300 bg-slate-50"
+      className={`flex items-center gap-3 p-4 rounded-xl border-2 font-semibold text-sm transition-all flex-1 bg-white ${
+        selected ? "shadow-sm" : "border-slate-200 hover:border-slate-300"
       }`}
-      style={selected && team ? { backgroundColor: team.color_hex, color: getTextColor(team.color_hex) } : {}}
+      style={selected && team ? { borderColor: team.color_hex, backgroundColor: `${team.color_hex}10` } : {}}
     >
       <div
         className="w-10 h-10 rounded-xl flex items-center justify-center text-sm font-black shrink-0 shadow-sm overflow-hidden"
-        style={
-          selected && team
-            ? { backgroundColor: "rgba(255,255,255,0.25)" }
-            : { backgroundColor: team?.color_hex ?? "#94a3b8" }
-        }
+        style={{ backgroundColor: team?.color_hex ?? "#94a3b8" }}
       >
         {team?.logo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -173,24 +169,17 @@ function TeamWinChip({
             }}
           />
         ) : null}
-        <span
-          hidden={!!team?.logo_url}
-          style={
-            selected && team
-              ? { color: getTextColor(team.color_hex) }
-              : { color: team ? getTextColor(team.color_hex) : "#fff" }
-          }
-        >
+        <span hidden={!!team?.logo_url} style={{ color: team ? getTextColor(team.color_hex) : "#fff" }}>
           {teamId.slice(0, 2)}
         </span>
       </div>
       <div className="flex-1 text-left">
-        <div className="font-black">{team?.short_name ?? teamId} wins</div>
-        <div className={`text-[11px] font-normal mt-0.5 ${selected && team ? "opacity-70" : "text-slate-400"}`}>
+        <div className="font-black text-slate-800">{team?.short_name ?? teamId} wins</div>
+        <div className="text-[11px] font-normal mt-0.5 text-slate-400">
           {team?.name ?? teamId}
         </div>
       </div>
-      {selected && <span className="text-lg shrink-0">✓</span>}
+      {selected && <span className="text-base shrink-0" style={{ color: team?.color_hex }}>✓</span>}
     </button>
   );
 }
@@ -257,6 +246,7 @@ function PlayoffChangesInline({
 interface OutcomePanelProps {
   mode: "defending" | "chasing";
   winnerId: string;
+  loserId: string;
   standings: RankedTeam[];
   currentRankMap: Record<string, number>;
   baseNRRMap: Record<string, number>;
@@ -275,6 +265,7 @@ interface OutcomePanelProps {
 function OutcomePanel({
   mode,
   winnerId,
+  loserId,
   standings,
   currentRankMap,
   baseNRRMap,
@@ -323,20 +314,20 @@ function OutcomePanel({
   return (
     <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm">
       {/* Mode header strip */}
-      <div className="px-4 pt-3.5 pb-3" style={{ backgroundColor: teamColor }}>
+      <div className="px-4 pt-3.5 pb-3 border-b border-slate-100" style={{ background: `linear-gradient(135deg, ${teamColor}18 0%, ${teamColor}06 100%)` }}>
         {/* Scenario type label */}
         <div className="flex items-center gap-1.5 mb-2">
           <span className="text-sm">{modeIcon}</span>
-          <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: getTextColor(teamColor), opacity: 0.7 }}>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
             {isDefending ? "Bats first & defends" : "Chases successfully"}
           </span>
         </div>
         {/* Fan-first headline: rank outcome */}
-        <div className="font-black text-lg leading-tight" style={{ color: getTextColor(teamColor) }}>
+        <div className="font-black text-lg leading-tight text-slate-900">
           {rankSummary}
         </div>
         {rankChange !== 0 && (
-          <div className="text-[11px] mt-1 font-semibold" style={{ color: getTextColor(teamColor), opacity: 0.7 }}>
+          <div className="text-[11px] mt-1 font-semibold" style={{ color: teamColor }}>
             {rankChange > 0 ? `Moves up ${rankChange} spot${rankChange > 1 ? "s" : ""}` : `Drops ${Math.abs(rankChange)} spot${Math.abs(rankChange) > 1 ? "s" : ""}`}
           </div>
         )}
@@ -414,42 +405,36 @@ function OutcomePanel({
               const label = isDefending ? `${p} runs` : `${ballsToNotation(p)} ov`;
               const isTarget = p === threshold && targetRank !== null;
               const active = isDefending ? sliderValue >= p : sliderValue <= p;
+
+              const winnerChange = ip.changes.find((c) => c.teamId === winnerId);
+              const loserChange = ip.changes.find((c) => c.teamId === loserId);
+
               return (
                 <button
                   key={p}
                   onClick={() => onSliderChange(p)}
-                  className={`flex flex-col items-center text-[11px] font-bold px-2.5 py-1 rounded-xl border transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[11px] font-semibold transition-all ${
                     isTarget
                       ? "border-transparent text-white shadow-sm"
                       : active
-                      ? "border-amber-400 bg-amber-50 text-amber-800"
+                      ? "border-amber-300 bg-amber-50 text-amber-800"
                       : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
                   }`}
-                  style={isTarget ? { backgroundColor: teamColor, color: getTextColor(teamColor) } : {}}
+                  style={isTarget ? { backgroundColor: teamColor } : {}}
                 >
-                  <span>
-                    {isTarget
-                      ? `${isDefending ? "≥" : "≤"} ${label} → #${targetRank}`
-                      : label}
+                  <span className="font-bold">
+                    {isTarget ? `${isDefending ? "≥" : "≤"} ${label} → #${targetRank}` : label}
                   </span>
-                  {!isTarget && ip.changes.length > 0 && (
-                    <span className="flex gap-1 mt-0.5">
-                      {ip.changes.map((c) => {
-                        const up = c.to < c.from;
-                        const delta = Math.abs(c.from - c.to);
-                        return (
-                          <span
-                            key={c.teamId}
-                            className={`text-[9px] font-bold ${
-                              active
-                                ? up ? "text-green-700" : "text-red-600"
-                                : up ? "text-green-500" : "text-red-400"
-                            }`}
-                          >
-                            {c.teamId.slice(0, 2)}{up ? `↑${delta}` : `↓${delta}`}
-                          </span>
-                        );
-                      })}
+                  {!isTarget && winnerChange && (
+                    <span className={`flex items-center gap-0.5 font-bold ${winnerChange.to < winnerChange.from ? "text-green-600" : "text-red-500"}`}>
+                      <span className="text-[9px]" style={{ color: getTeam(winnerId)?.color_hex }}>{winnerId.slice(0, 2)}</span>
+                      {winnerChange.to < winnerChange.from ? "↑" : "↓"}{Math.abs(winnerChange.from - winnerChange.to)}
+                    </span>
+                  )}
+                  {!isTarget && loserChange && (
+                    <span className={`flex items-center gap-0.5 font-bold ${loserChange.to < loserChange.from ? "text-green-600" : "text-red-500"}`}>
+                      <span className="text-[9px]" style={{ color: getTeam(loserId)?.color_hex }}>{loserId.slice(0, 2)}</span>
+                      {loserChange.to < loserChange.from ? "↑" : "↓"}{Math.abs(loserChange.from - loserChange.to)}
                     </span>
                   )}
                 </button>
@@ -959,6 +944,7 @@ function CalculatorPageContent() {
             <OutcomePanel
               mode="defending"
               winnerId={winnerId}
+              loserId={loserId}
               standings={defStandings}
               currentRankMap={currentRankMap}
               baseNRRMap={baseNRRMap}
@@ -978,6 +964,7 @@ function CalculatorPageContent() {
             <OutcomePanel
               mode="chasing"
               winnerId={winnerId}
+              loserId={loserId}
               standings={chaseStandings}
               currentRankMap={currentRankMap}
               baseNRRMap={baseNRRMap}

@@ -118,13 +118,20 @@ test("applyMatchResult: batting team all-out uses 20.0 overs", () => {
   expect(kkr.overs_faced_total).toBe(20); // all-out: use 20
 });
 
-test("applyMatchResult: tie — NRR neutral, no points change", () => {
+test("applyMatchResult: tie — each team gets 1 point, runs/overs added to NRR accumulators", () => {
   const standings = [makeTeam("CSK", 4), makeTeam("MI", 4)];
   const result = applyMatchResult(standings, "CSK", "MI", "tie", 150, 20, false, 150, 20, false);
   const csk = result.find((t) => t.team_id === "CSK")!;
   const mi = result.find((t) => t.team_id === "MI")!;
-  expect(csk.points).toBe(4); // no change
-  expect(mi.points).toBe(4);
+  // Each gets 1 point (not 0, not 2)
+  expect(csk.points).toBe(5);
+  expect(mi.points).toBe(5);
+  // Both innings count for NRR (runs_scored_total updated)
+  expect(csk.runs_scored_total).toBe(150);
+  expect(mi.runs_scored_total).toBe(150);
+  // Net NRR delta is 0 because scores are symmetric
+  expect(csk.nrr).toBeCloseTo(0, 4);
+  expect(mi.nrr).toBeCloseTo(0, 4);
 });
 
 test("applyMatchResult: unrelated teams unchanged", () => {
@@ -276,23 +283,6 @@ test("Full scenario 3: 1-run win NRR delta", () => {
   expect(srh.nrr).toBeCloseTo(-0.05, 2);
 });
 
-// ---- DLS flag (no bands) ----
-test("DLS: inflection bands NOT computed (test guard in consumer code)", () => {
-  // The engine itself doesn't know about DLS — the UI layer must check
-  // fixture.status === 'dls_affected' and skip calling computeInflectionBands.
-  // This test documents the requirement by verifying the consumer contract.
-  const isDlsMatch = true;
-  const bands = isDlsMatch ? [] : computeInflectionBands([], "A", "B", "runs");
-  expect(bands).toHaveLength(0);
-});
-
-// ---- Super Over (disclaimer test) ----
-test("Super Over: computeInflectionBands is not called (consumer guards)", () => {
-  const isSuperOver = true;
-  const bands = isSuperOver ? [] : computeInflectionBands([], "A", "B", "runs");
-  expect(bands).toHaveLength(0);
-});
-
 // ---- Head-to-head tiebreak ----
 test("Head-to-head tiebreak: resolved correctly", () => {
   const teams = [
@@ -302,4 +292,55 @@ test("Head-to-head tiebreak: resolved correctly", () => {
   // Same points, same NRR, A has head-to-head advantage
   const ranked = rankStandings(teams);
   expect(ranked[0].team_id).toBe("A");
+});
+
+// ---- matchQuota / rain-reduced ----
+
+test("matchQuota: all-out team uses reduced quota as denominator (not 20)", () => {
+  // 15-over match, loser all out for 90 in 14 overs → denominator should be 15, not 20
+  const standings = [makeTeam("A"), makeTeam("B")];
+  const result = applyMatchResult(standings, "A", "B", "runs", 100, 15, false, 90, 14, true, 15);
+  const b = result.find((t) => t.team_id === "B")!;
+  // All out → uses quota (15), NOT actual overs (14) and NOT 20
+  expect(b.overs_faced_total).toBe(15);
+});
+
+test("matchQuota: winner (batting first) uses quota as faced denominator", () => {
+  const standings = [makeTeam("A"), makeTeam("B")];
+  const result = applyMatchResult(standings, "A", "B", "runs", 100, 15, false, 80, 14, true, 15);
+  const a = result.find((t) => t.team_id === "A")!;
+  // Winner batted first for full quota → faced = quota = 15
+  expect(a.overs_faced_total).toBe(15);
+});
+
+test("matchQuota: standard 20-over match uses 20 by default", () => {
+  const standings = [makeTeam("A"), makeTeam("B")];
+  const result = applyMatchResult(standings, "A", "B", "runs", 160, 20, false, 140, 20, true);
+  const b = result.find((t) => t.team_id === "B")!;
+  expect(b.overs_faced_total).toBe(20);
+});
+
+test("matchQuota: tie in 15-over match — all-out team uses quota 15", () => {
+  const standings = [makeTeam("A", 2), makeTeam("B", 2)];
+  // Both scored 100, A not all out (used all 15), B all out in 13 overs
+  const result = applyMatchResult(standings, "A", "B", "tie", 100, 15, false, 100, 13, true, 15);
+  const b = result.find((t) => t.team_id === "B")!;
+  // B was all out → use quota (15)
+  expect(b.overs_faced_total).toBe(15);
+  // Both get 1 point
+  expect(b.points).toBe(3);
+});
+
+// ---- No Result (abandoned) — handled by standings-calculator, not applyMatchResult ----
+
+test("DLS: inflection bands NOT computed (test guard in consumer code)", () => {
+  const isDlsMatch = true;
+  const bands = isDlsMatch ? [] : computeInflectionBands([], "A", "B", "runs");
+  expect(bands).toHaveLength(0);
+});
+
+test("Super Over: computeInflectionBands is not called (consumer guards)", () => {
+  const isSuperOver = true;
+  const bands = isSuperOver ? [] : computeInflectionBands([], "A", "B", "runs");
+  expect(bands).toHaveLength(0);
 });

@@ -20,6 +20,7 @@ export default function AdminStandingsPage() {
   const [standings, setStandings] = useState<Standing[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [recomputing, setRecomputing] = useState(false);
   const [editTeam, setEditTeam] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
 
@@ -56,6 +57,22 @@ export default function AdminStandingsPage() {
     );
   };
 
+  const handleRecompute = async () => {
+    setRecomputing(true);
+    const res = await adminFetch("/api/admin/standings/recompute", { method: "POST" });
+    setRecomputing(false);
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.standings)) {
+        setStandings(data.standings);
+      }
+      showToast("Standings recomputed from match results!");
+    } else {
+      const data = await res.json().catch(() => ({}));
+      showToast((data as { error?: string }).error ?? "Failed to recompute standings.", false);
+    }
+  };
+
   const handleSave = async () => {
     setSaving(true);
     const res = await adminFetch("/api/admin/standings", { method: "PUT", body: JSON.stringify(standings) });
@@ -79,13 +96,22 @@ export default function AdminStandingsPage() {
           <h1 className="text-2xl font-bold text-slate-900">Standings</h1>
           <p className="text-sm text-slate-500 mt-0.5">Click a team row to edit. NRR is auto-calculated.</p>
         </div>
-        <button
-          onClick={handleSave}
-          disabled={saving || loading}
-          className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
-        >
-          {saving ? "Saving…" : "Save All"}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleRecompute}
+            disabled={recomputing || loading}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
+          >
+            {recomputing ? "Recomputing…" : "Recompute from Results"}
+          </button>
+          <button
+            onClick={handleSave}
+            disabled={saving || loading}
+            className="flex items-center gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition"
+          >
+            {saving ? "Saving…" : "Save All"}
+          </button>
+        </div>
       </div>
 
       {loading ? (

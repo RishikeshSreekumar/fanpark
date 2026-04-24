@@ -9,7 +9,7 @@ interface ResultForm {
   fixture_id: string;
   winning_team_id: string;
   losing_team_id: string;
-  win_type: "runs" | "wickets" | "tie" | "super_over";
+  win_type: "runs" | "wickets" | "tie" | "super_over" | "no_result";
   win_margin: number;
   team_a_runs: number;
   team_a_overs: number;
@@ -17,6 +17,7 @@ interface ResultForm {
   team_b_runs: number;
   team_b_overs: number;
   team_b_allout: boolean;
+  match_quota: number | null;
 }
 
 function defaultForm(fixture?: Fixture): ResultForm {
@@ -32,6 +33,7 @@ function defaultForm(fixture?: Fixture): ResultForm {
     team_b_runs: 0,
     team_b_overs: 20,
     team_b_allout: false,
+    match_quota: null,
   };
 }
 
@@ -191,106 +193,145 @@ export default function AdminResultsPage() {
                 </p>
               </div>
 
-              {/* Winner / loser */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Winner</label>
-                  <select
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                    value={form.winning_team_id}
-                    onChange={(e) => set("winning_team_id", e.target.value)}
-                    required
-                  >
-                    <option value="">Select…</option>
-                    {IPL_TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Loser</label>
-                  <select
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                    value={form.losing_team_id}
-                    onChange={(e) => set("losing_team_id", e.target.value)}
-                    required
-                  >
-                    <option value="">Select…</option>
-                    {IPL_TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
+              {/* Win type (always shown) */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Result Type</label>
+                <select
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  value={form.win_type}
+                  onChange={(e) => set("win_type", e.target.value as ResultForm["win_type"])}
+                >
+                  <option value="runs">Won by Runs</option>
+                  <option value="wickets">Won by Wickets</option>
+                  <option value="tie">Tie (Super Over not played)</option>
+                  <option value="super_over">Super Over</option>
+                  <option value="no_result">No Result / Abandoned</option>
+                </select>
               </div>
 
-              {/* Win type / margin */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Win Type</label>
-                  <select
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                    value={form.win_type}
-                    onChange={(e) => set("win_type", e.target.value as ResultForm["win_type"])}
-                  >
-                    <option value="runs">Runs</option>
-                    <option value="wickets">Wickets</option>
-                    <option value="tie">Tie</option>
-                    <option value="super_over">Super Over</option>
-                  </select>
+              {/* No-result notice */}
+              {form.win_type === "no_result" && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
+                  Both teams receive 1 point. NRR is not affected. No score entry required.
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Margin</label>
-                  <input
-                    type="number"
-                    min={0}
-                    className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                    value={form.win_margin}
-                    onChange={(e) => set("win_margin", parseInt(e.target.value) || 0)}
-                  />
-                </div>
-              </div>
+              )}
 
-              {/* Team A innings */}
-              <div className="border border-slate-100 rounded-xl p-4">
-                <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_a_id} Innings</p>
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs text-slate-500 mb-1">Runs</label>
-                    <input type="number" min={0} className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                      value={form.team_a_runs} onChange={(e) => set("team_a_runs", parseInt(e.target.value) || 0)} />
+              {/* Fields hidden for no_result */}
+              {form.win_type !== "no_result" && (
+                <>
+                  {/* Winner / loser */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                        {form.win_type === "tie" ? "Team A (first innings)" : "Winner"}
+                      </label>
+                      <select
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        value={form.winning_team_id}
+                        onChange={(e) => set("winning_team_id", e.target.value)}
+                        required
+                      >
+                        <option value="">Select…</option>
+                        {IPL_TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                        {form.win_type === "tie" ? "Team B (second innings)" : "Loser"}
+                      </label>
+                      <select
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        value={form.losing_team_id}
+                        onChange={(e) => set("losing_team_id", e.target.value)}
+                        required
+                      >
+                        <option value="">Select…</option>
+                        {IPL_TEAMS.map((t) => <option key={t} value={t}>{t}</option>)}
+                      </select>
+                    </div>
                   </div>
+
+                  {/* Win margin (not shown for tie) */}
+                  {form.win_type !== "tie" && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Win Margin</label>
+                      <input
+                        type="number"
+                        min={0}
+                        className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                        value={form.win_margin}
+                        onChange={(e) => set("win_margin", parseInt(e.target.value) || 0)}
+                      />
+                    </div>
+                  )}
+
+                  {/* Rain-reduced overs quota */}
                   <div>
-                    <label className="block text-xs text-slate-500 mb-1">Overs</label>
-                    <input type="number" min={0} step="0.1" className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                      value={form.team_a_overs} onChange={(e) => set("team_a_overs", parseFloat(e.target.value) || 0)} />
-                  </div>
-                  <div className="flex items-end pb-1">
-                    <label className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
-                      <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={form.team_a_allout} onChange={(e) => set("team_a_allout", e.target.checked)} />
-                      All out
+                    <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                      Match Quota (overs/side)
+                      <span className="ml-1 font-normal text-slate-400 normal-case">— leave blank for standard 20-over match</span>
                     </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      placeholder="20"
+                      className="w-28 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                      value={form.match_quota ?? ""}
+                      onChange={(e) => set("match_quota", e.target.value ? parseInt(e.target.value) : null)}
+                    />
+                    {form.match_quota !== null && form.match_quota < 20 && (
+                      <p className="text-xs text-amber-700 mt-1">Rain-reduced: all-out teams will use {form.match_quota} overs as NRR denominator.</p>
+                    )}
                   </div>
-                </div>
-              </div>
 
-              {/* Team B innings */}
-              <div className="border border-slate-100 rounded-xl p-4">
-                <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_b_id} Innings</p>
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-xs text-slate-500 mb-1">Runs</label>
-                    <input type="number" min={0} className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                      value={form.team_b_runs} onChange={(e) => set("team_b_runs", parseInt(e.target.value) || 0)} />
+                  {/* Team A innings */}
+                  <div className="border border-slate-100 rounded-xl p-4">
+                    <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_a_id} Innings</p>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs text-slate-500 mb-1">Runs</label>
+                        <input type="number" min={0} className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          value={form.team_a_runs} onChange={(e) => set("team_a_runs", parseInt(e.target.value) || 0)} />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-500 mb-1">Overs</label>
+                        <input type="number" min={0} step="0.1" className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          value={form.team_a_overs} onChange={(e) => set("team_a_overs", parseFloat(e.target.value) || 0)} />
+                      </div>
+                      <div className="flex items-end pb-1">
+                        <label className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
+                          <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={form.team_a_allout} onChange={(e) => set("team_a_allout", e.target.checked)} />
+                          All out
+                        </label>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs text-slate-500 mb-1">Overs</label>
-                    <input type="number" min={0} step="0.1" className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
-                      value={form.team_b_overs} onChange={(e) => set("team_b_overs", parseFloat(e.target.value) || 0)} />
+
+                  {/* Team B innings */}
+                  <div className="border border-slate-100 rounded-xl p-4">
+                    <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_b_id} Innings</p>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs text-slate-500 mb-1">Runs</label>
+                        <input type="number" min={0} className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          value={form.team_b_runs} onChange={(e) => set("team_b_runs", parseInt(e.target.value) || 0)} />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-500 mb-1">Overs</label>
+                        <input type="number" min={0} step="0.1" className="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
+                          value={form.team_b_overs} onChange={(e) => set("team_b_overs", parseFloat(e.target.value) || 0)} />
+                      </div>
+                      <div className="flex items-end pb-1">
+                        <label className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
+                          <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={form.team_b_allout} onChange={(e) => set("team_b_allout", e.target.checked)} />
+                          All out
+                        </label>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-end pb-1">
-                    <label className="flex items-center gap-1.5 text-sm text-slate-600 cursor-pointer select-none">
-                      <input type="checkbox" className="w-4 h-4 accent-orange-500" checked={form.team_b_allout} onChange={(e) => set("team_b_allout", e.target.checked)} />
-                      All out
-                    </label>
-                  </div>
-                </div>
-              </div>
+                </>
+              )}
 
               <div className="flex gap-3">
                 <button type="button" onClick={() => setSelected(null)} className="flex-1 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition">
