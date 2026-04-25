@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { adminFetch } from "@/lib/admin-fetch";
-import type { Fixture } from "@/types";
+import type { Fixture, MatchResult } from "@/types";
 
 const IPL_TEAMS = ["CSK", "MI", "RCB", "KKR", "SRH", "DC", "RR", "PBKS", "GT", "LSG"];
 
@@ -37,11 +37,31 @@ function defaultForm(fixture?: Fixture): ResultForm {
   };
 }
 
+function formFromResult(fixture: Fixture, result: MatchResult): ResultForm {
+  return {
+    fixture_id: fixture.fixture_id,
+    winning_team_id: result.winning_team_id ?? "",
+    losing_team_id: result.losing_team_id ?? "",
+    win_type: result.win_type,
+    win_margin: result.win_margin ?? 0,
+    team_a_runs: result.team_a_runs ?? 0,
+    team_a_overs: result.team_a_overs ?? 20,
+    team_a_allout: result.team_a_allout,
+    team_b_runs: result.team_b_runs ?? 0,
+    team_b_overs: result.team_b_overs ?? 20,
+    team_b_allout: result.team_b_allout,
+    match_quota: result.match_quota,
+  };
+}
+
 export default function AdminResultsPage() {
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
+  const [resultMap, setResultMap] = useState<Record<string, MatchResult>>({});
   const [selected, setSelected] = useState<Fixture | null>(null);
+  const [editResultId, setEditResultId] = useState<string | null>(null);
   const [form, setForm] = useState<ResultForm>(defaultForm());
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
 
   const showToast = (msg: string, ok = true) => {
@@ -49,24 +69,51 @@ export default function AdminResultsPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  useEffect(() => {
+  const refreshData = () => {
     adminFetch("/api/admin/fixtures")
       .then((r) => r.json())
       .then((data) => { if (Array.isArray(data)) setFixtures(data); });
-  }, []);
+    adminFetch("/api/admin/results")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          const map: Record<string, MatchResult> = {};
+          data.forEach((r: MatchResult) => { map[r.fixture_id] = r; });
+          setResultMap(map);
+        }
+      });
+  };
+
+  useEffect(() => { refreshData(); }, []);
 
   const pending = fixtures.filter((f) => f.status === "scheduled" && !f.result_entered);
-  const completed = fixtures.filter((f) => f.status === "completed").sort((a, b) => new Date(b.match_date).getTime() - new Date(a.match_date).getTime());
+  const completed = fixtures
+    .filter((f) => f.status === "completed" || f.status === "abandoned")
+    .sort((a, b) => new Date(b.match_date).getTime() - new Date(a.match_date).getTime());
 
   const selectFixture = (f: Fixture) => {
     setSelected(f);
+    setEditResultId(null);
     setForm(defaultForm(f));
+  };
+
+  const editFixture = (f: Fixture) => {
+    const result = resultMap[f.fixture_id];
+    if (!result) return;
+    setSelected(f);
+    setEditResultId(result.result_id);
+    setForm(formFromResult(f, result));
+  };
+
+  const cancelEdit = () => {
+    setSelected(null);
+    setEditResultId(null);
+    setForm(defaultForm());
   };
 
   const set = <K extends keyof ResultForm>(k: K, v: ResultForm[K]) =>
     setForm((prev) => {
       const next = { ...prev, [k]: v };
-      // Auto-set losing team when winning team changes
       if (k === "winning_team_id" && selected) {
         const teams = [selected.team_a_id, selected.team_b_id];
         next.losing_team_id = teams.find((t) => t !== v) ?? "";
@@ -78,23 +125,46 @@ export default function AdminResultsPage() {
     e.preventDefault();
     if (!selected) return;
     setSaving(true);
-    const res = await adminFetch("/api/admin/results", {
-      method: "POST",
-      body: JSON.stringify(form),
-    });
+
+    const res = editResultId
+      ? await adminFetch(`/api/admin/results/${editResultId}`, {
+          method: "PATCH",
+          body: JSON.stringify(form),
+        })
+      : await adminFetch("/api/admin/results", {
+          method: "POST",
+          body: JSON.stringify(form),
+        });
+
     setSaving(false);
 
     if (res.ok) {
-      showToast("Result saved successfully!");
-      setSelected(null);
-      setForm(defaultForm());
-      // Refresh fixtures
-      adminFetch("/api/admin/fixtures")
-        .then((r) => r.json())
-        .then((data) => { if (Array.isArray(data)) setFixtures(data); });
+      showToast(editResultId ? "Result updated!" : "Result saved!");
+      cancelEdit();
+      refreshData();
     } else {
       const data = await res.json();
       showToast(data.error ?? "Failed to save result.", false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!editResultId || !selected) return;
+    if (!confirm(`Delete result for ${selected.team_a_id} vs ${selected.team_b_id}? Fixture will revert to scheduled and standings will be recomputed.`)) return;
+
+    setDeleting(true);
+    const res = await adminFetch(`/api/admin/results/${editResultId}`, {
+      method: "DELETE",
+    });
+    setDeleting(false);
+
+    if (res.ok) {
+      showToast("Result deleted. Standings recomputed.");
+      cancelEdit();
+      refreshData();
+    } else {
+      const data = await res.json();
+      showToast(data.error ?? "Failed to delete result.", false);
     }
   };
 
@@ -108,7 +178,7 @@ export default function AdminResultsPage() {
 
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">Match Results</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Select a fixture then enter the result</p>
+        <p className="text-sm text-slate-500 mt-0.5">Enter new results or edit existing ones</p>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
@@ -128,7 +198,7 @@ export default function AdminResultsPage() {
                   key={f.fixture_id}
                   onClick={() => selectFixture(f)}
                   className={`w-full text-left bg-white border rounded-xl p-4 transition ${
-                    selected?.fixture_id === f.fixture_id
+                    selected?.fixture_id === f.fixture_id && !editResultId
                       ? "border-orange-400 ring-2 ring-orange-200"
                       : "border-slate-200 hover:border-slate-300"
                   }`}
@@ -152,16 +222,29 @@ export default function AdminResultsPage() {
                 Completed ({completed.length})
               </h2>
               <div className="space-y-2">
-                {completed.slice(0, 8).map((f) => (
-                  <div key={f.fixture_id} className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+                {completed.map((f) => (
+                  <div
+                    key={f.fixture_id}
+                    className={`bg-white border rounded-xl p-3 flex items-center justify-between transition ${
+                      selected?.fixture_id === f.fixture_id && editResultId
+                        ? "border-orange-400 ring-2 ring-orange-200"
+                        : "border-slate-200"
+                    }`}
+                  >
                     <div>
                       <p className="text-sm font-semibold text-slate-800">{f.team_a_id} vs {f.team_b_id}</p>
                       <p className="text-xs text-slate-500 mt-0.5">
                         {new Date(f.match_date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                         {f.winning_team_id && <span className="ml-1 text-green-600 font-medium">· {f.winning_team_id} won</span>}
+                        {f.status === "abandoned" && !f.winning_team_id && <span className="ml-1 text-amber-600 font-medium">· No result</span>}
                       </p>
                     </div>
-                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">Done</span>
+                    <button
+                      onClick={() => editFixture(f)}
+                      className="ml-3 text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition font-medium"
+                    >
+                      Edit
+                    </button>
                   </div>
                 ))}
               </div>
@@ -172,7 +255,7 @@ export default function AdminResultsPage() {
         {/* Right: result form */}
         <div>
           <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wide mb-3">
-            Enter Result
+            {editResultId ? "Edit Result" : "Enter Result"}
           </h2>
 
           {!selected ? (
@@ -193,7 +276,7 @@ export default function AdminResultsPage() {
                 </p>
               </div>
 
-              {/* Win type (always shown) */}
+              {/* Win type */}
               <div>
                 <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Result Type</label>
                 <select
@@ -209,17 +292,14 @@ export default function AdminResultsPage() {
                 </select>
               </div>
 
-              {/* No-result notice */}
               {form.win_type === "no_result" && (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
                   Both teams receive 1 point. NRR is not affected. No score entry required.
                 </div>
               )}
 
-              {/* Fields hidden for no_result */}
               {form.win_type !== "no_result" && (
                 <>
-                  {/* Winner / loser */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
@@ -251,7 +331,6 @@ export default function AdminResultsPage() {
                     </div>
                   </div>
 
-                  {/* Win margin (not shown for tie) */}
                   {form.win_type !== "tie" && (
                     <div>
                       <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">Win Margin</label>
@@ -265,7 +344,6 @@ export default function AdminResultsPage() {
                     </div>
                   )}
 
-                  {/* Rain-reduced overs quota */}
                   <div>
                     <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
                       Match Quota (overs/side)
@@ -285,7 +363,6 @@ export default function AdminResultsPage() {
                     )}
                   </div>
 
-                  {/* Team A innings */}
                   <div className="border border-slate-100 rounded-xl p-4">
                     <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_a_id} Innings</p>
                     <div className="grid grid-cols-3 gap-3">
@@ -308,7 +385,6 @@ export default function AdminResultsPage() {
                     </div>
                   </div>
 
-                  {/* Team B innings */}
                   <div className="border border-slate-100 rounded-xl p-4">
                     <p className="text-xs font-bold text-slate-700 mb-3 uppercase tracking-wide">{selected.team_b_id} Innings</p>
                     <div className="grid grid-cols-3 gap-3">
@@ -334,11 +410,21 @@ export default function AdminResultsPage() {
               )}
 
               <div className="flex gap-3">
-                <button type="button" onClick={() => setSelected(null)} className="flex-1 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition">
+                <button type="button" onClick={cancelEdit} className="flex-1 py-2.5 border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold hover:bg-slate-50 transition">
                   Cancel
                 </button>
+                {editResultId && (
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={deleting}
+                    className="px-4 py-2.5 border border-red-200 text-red-600 rounded-xl text-sm font-semibold hover:bg-red-50 disabled:opacity-50 transition"
+                  >
+                    {deleting ? "Deleting…" : "Delete"}
+                  </button>
+                )}
                 <button type="submit" disabled={saving} className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white rounded-xl text-sm font-semibold transition">
-                  {saving ? "Saving…" : "Save Result"}
+                  {saving ? "Saving…" : editResultId ? "Update Result" : "Save Result"}
                 </button>
               </div>
             </form>

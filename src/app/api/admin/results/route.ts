@@ -3,6 +3,20 @@ import { createClient } from "@/lib/supabase/server";
 import { checkAdminAuth } from "@/lib/admin-auth";
 import { recomputeStandingsFromResults } from "@/lib/standings-calculator";
 
+export async function GET(request: NextRequest) {
+  const authError = checkAdminAuth(request);
+  if (authError) return authError;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("match_results")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data);
+}
+
 export async function POST(request: NextRequest) {
   const authError = checkAdminAuth(request);
   if (authError) return authError;
