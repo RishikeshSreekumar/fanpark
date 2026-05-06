@@ -280,19 +280,7 @@ function HomePageContent() {
           />
         )}
 
-        {/* ── Section 2: Season Performers ── */}
-        {displayTeamId && performers && (
-          <SeasonPerformers performers={performers} teamColor={teamColor} />
-        )}
-
-        {/* Performer skeleton */}
-        {displayTeamId && !performers && !isLoading && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="rounded-xl bg-slate-100 h-28 animate-pulse" />
-            ))}
-          </div>
-        )}
+        {/* ── Section 2: Season Performers (hidden) ── */}
 
         {/* ── Section 3: Next Fixture ── */}
         {displayTeamId && nextFixture && (
