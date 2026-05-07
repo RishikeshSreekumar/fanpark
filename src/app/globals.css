@@ -84,3 +84,7 @@ html {
   0%, 100% { opacity: 0.35; }
   50%       { opacity: 0.65; }
 }
+
+/* Hide scrollbar for overflow-x-auto pill rows */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

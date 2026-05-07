@@ -30,13 +30,22 @@ function getTextColor(hex: string) {
 function TeamStrip({
   selected,
   onSelect,
+  orderedIds,
 }: {
   selected: string | null;
   onSelect: (id: string) => void;
+  orderedIds?: string[];
 }) {
+  const teams = orderedIds
+    ? orderedIds.flatMap((id) => {
+        const t = IPL_TEAMS.find((team) => team.team_id === id);
+        return t ? [t] : [];
+      })
+    : IPL_TEAMS;
+
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-hide">
-      {IPL_TEAMS.map((t) => {
+      {teams.map((t) => {
         const active = t.team_id === selected;
         return (
           <button
@@ -292,14 +301,22 @@ function PlayoffMatchCard({
       fixture.team_b_id === highlightTeamId
     : false;
 
+  const dateLabel = new Date(fixture.match_date).toLocaleDateString("en-IN", {
+    day: "numeric", month: "short", weekday: "short",
+  });
+
   return (
     <div
-      className={`flex items-center gap-1 px-2 py-1.5 rounded-xl border transition-all ${
+      className={`rounded-xl border transition-all ${
         involves
           ? "border-blue-200 bg-blue-50/30"
           : "border-slate-200 bg-white"
       }`}
     >
+      <div className="px-2 pt-1.5 text-center">
+        <span className="text-[10px] text-slate-400">{dateLabel}</span>
+      </div>
+      <div className="flex items-center gap-1 px-2 pb-1.5">
       {(["a", "b"] as const).map((side) => {
         const teamId =
           side === "a" ? fixture.team_a_id : fixture.team_b_id;
@@ -334,12 +351,13 @@ function PlayoffMatchCard({
             </span>
             {selected && (
               <span className="ml-auto text-green-500 text-xs shrink-0">
-                ✓
+                {"✓"}
               </span>
             )}
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -542,7 +560,7 @@ function ProjectedStandingsPanel({
   );
 }
 
-// ─── Main Page ───────────────────────────────────────────────
+// ─── Main Page ──────────────────────────────────────────────
 
 export default function PlayoffsPage() {
   const { data: standings } = useStandings();
@@ -736,7 +754,11 @@ export default function PlayoffsPage() {
 
       {/* Team selector */}
       <div className="mb-5">
-        <TeamStrip selected={selectedTeamId} onSelect={handleSelectTeam} />
+        <TeamStrip
+          selected={selectedTeamId}
+          onSelect={handleSelectTeam}
+          orderedIds={standings ? [...standings].sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99)).map((s) => s.team_id) : undefined}
+        />
       </div>
 
       {!selectedTeamId && (

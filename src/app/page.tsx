@@ -280,9 +280,7 @@ function HomePageContent() {
           />
         )}
 
-        {/* ── Section 2: Season Performers (hidden) ── */}
-
-        {/* ── Section 3: Next Fixture ── */}
+        {/* ── Section 2: Next Fixture ── */}
         {displayTeamId && nextFixture && (
           <NextFixtureCard
             fixture={nextFixture}

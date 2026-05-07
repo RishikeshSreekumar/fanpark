@@ -516,6 +516,7 @@ export default function ScenarioBuilderPage() {
   const [resetKey, setResetKey] = useState(0);
   const [showMobileStandings, setShowMobileStandings] = useState(false);
   const [expandedFixtureId, setExpandedFixtureId] = useState<string | null>(null);
+  const [showCompleted, setShowCompleted] = useState(false);
 
   const activeRef = useRef<HTMLDivElement>(null);
   const didScrollRef = useRef(false);
@@ -695,16 +696,30 @@ export default function ScenarioBuilderPage() {
           {/* Completed matches */}
           {completedFixtures.length > 0 && (
             <div>
-              <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+              <button
+                onClick={() => setShowCompleted((v) => !v)}
+                className="w-full flex items-center justify-between px-4 py-2.5 bg-slate-50 border-b border-slate-100 hover:bg-slate-100 transition-colors"
+              >
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">
                   Completed · {completedFixtures.length} match{completedFixtures.length !== 1 ? "es" : ""}
                 </span>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {completedFixtures.map((f) => (
-                  <CompletedMatchRow key={f.fixture_id} fixture={f} />
-                ))}
-              </div>
+                <span className="flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                  {showCompleted ? "Hide" : "Show"}
+                  <svg
+                    className={`w-3 h-3 transition-transform ${showCompleted ? "rotate-180" : ""}`}
+                    viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"
+                  >
+                    <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              </button>
+              {showCompleted && (
+                <div className="divide-y divide-slate-100">
+                  {completedFixtures.map((f) => (
+                    <CompletedMatchRow key={f.fixture_id} fixture={f} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

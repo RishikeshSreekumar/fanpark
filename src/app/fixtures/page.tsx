@@ -173,10 +173,10 @@ export default function FixturesPage() {
         {venues.length > 0 && (
           <div>
             <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Filter by venue</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 no-scrollbar">
               <button
                 onClick={() => setVenueFilter("")}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                   !venueFilter
                     ? "bg-slate-800 border-slate-800 text-white"
                     : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"

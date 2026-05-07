@@ -795,9 +795,9 @@ function CalculatorPageContent() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">NRR Calculator</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Match Impact</h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            Pick a winner and see exactly what it takes.
+            See how this result shifts NRR and the points table.
           </p>
         </div>
         {ready && (

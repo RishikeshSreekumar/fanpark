@@ -269,7 +269,7 @@ export function StandingsTable({ standings, highlightTeamId }: Props) {
             <div className="absolute inset-y-0 w-px bg-slate-300" style={{ left: "50%" }} />
             <div className="absolute inset-y-0 rounded-r-full bg-green-400" style={{ left: "50%", width: "40%" }} />
           </div>
-          <span>NRR bar</span>
+          <span>Net Run Rate</span>
         </div>
       </div>
     </div>

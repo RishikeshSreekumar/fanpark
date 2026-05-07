@@ -86,6 +86,22 @@ interface Props {
 
 export function SeasonPerformers({ performers, teamColor }: Props) {
   const { mostRuns, mostWickets, bestEconomy, bestStrikeRate, mostSixes, teamRunsTotal } = performers;
+  const hasData = mostRuns || mostWickets || bestEconomy || bestStrikeRate || mostSixes;
+
+  if (!hasData) {
+    return (
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Season performers</span>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
+          <span className="text-2xl block mb-2">📊</span>
+          <p className="text-sm font-semibold text-slate-500">No stats yet</p>
+          <p className="text-xs text-slate-400 mt-0.5">Player data will appear once matches are played</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>

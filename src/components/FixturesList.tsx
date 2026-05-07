@@ -143,9 +143,9 @@ function FixtureCard({
         style={{ backgroundColor: status.accent, opacity: 0.7 }}
       />
 
-      <div className="flex items-center gap-3 px-4 py-3.5 flex-1 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 sm:py-3.5 flex-1 min-w-0">
         {/* Date + day/night */}
-        <div className="w-12 shrink-0 text-center">
+        <div className="w-10 sm:w-12 shrink-0 text-center">
           <div className="text-sm font-bold text-slate-700 leading-none">
             {new Date(fixture.match_date).toLocaleDateString("en-IN", { day: "numeric" })}
           </div>
@@ -166,25 +166,29 @@ function FixtureCard({
         <div className="w-px h-10 bg-slate-200 shrink-0" />
 
         {/* Teams */}
-        <div className="flex-1 flex items-center gap-2 min-w-0">
-          <TeamPill
-            teamId={fixture.team_a_id}
-            highlighted={highlightTeamId === fixture.team_a_id}
-          />
+        <div className="flex-1 flex items-center gap-1 min-w-0">
+          <div className="flex-1 min-w-0">
+            <TeamPill
+              teamId={fixture.team_a_id}
+              highlighted={highlightTeamId === fixture.team_a_id}
+            />
+          </div>
           <span className="text-slate-300 text-xs font-bold shrink-0 px-0.5">vs</span>
-          <TeamPill
-            teamId={fixture.team_b_id}
-            highlighted={highlightTeamId === fixture.team_b_id}
-          />
+          <div className="flex-1 min-w-0">
+            <TeamPill
+              teamId={fixture.team_b_id}
+              highlighted={highlightTeamId === fixture.team_b_id}
+            />
+          </div>
         </div>
 
         {/* Right meta */}
-        <div className="shrink-0 text-right">
+        <div className="shrink-0 text-right max-w-[80px] sm:max-w-none">
           {fixture.status === "completed" && fixture.result ? (
             <div>
               <div className="flex items-center justify-end gap-1 mb-0.5">
                 {fixture.result.winning_team_id && <TeamLogoCircle teamId={fixture.result.winning_team_id} size="sm" />}
-                <span className="text-xs font-bold text-slate-700">
+                <span className="text-xs font-bold text-slate-700 truncate">
                   {fixture.result.winning_team_id ?? "No Result"}
                 </span>
               </div>
@@ -232,10 +236,12 @@ function TeamPill({
   highlighted: boolean;
 }) {
   return (
-    <div className="flex items-center gap-1.5 min-w-0">
-      <TeamLogoCircle teamId={teamId} size="md" />
+    <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
+      <div className="shrink-0">
+        <TeamLogoCircle teamId={teamId} size="sm" />
+      </div>
       <span
-        className={`text-sm font-bold truncate ${
+        className={`text-xs sm:text-sm font-bold truncate ${
           highlighted ? "text-blue-700" : "text-slate-800"
         }`}
       >
